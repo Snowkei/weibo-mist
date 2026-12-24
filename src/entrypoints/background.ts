@@ -69,7 +69,11 @@ export function assertAllowedMweiboFetchUrl(url: string): void {
 
   // Private messages live on the WebIM service and still use weibo.com cookies.
   if (parsed.hostname === 'api.weibo.com') {
-    if (parsed.pathname === '/webim/2/direct_messages/recent_messages.json') return
+    const directMessageEndpoints = new Set([
+      '/webim/2/direct_messages/contacts.json',
+      '/webim/2/direct_messages/recent_messages.json',
+    ])
+    if (directMessageEndpoints.has(parsed.pathname)) return
     throw new Error('unsupported-mweibo-endpoint')
   }
 
@@ -99,11 +103,14 @@ export async function handleMweiboFetch(message: MweiboFetchMessage): Promise<Mw
       : await browser.cookies.get({ url: 'https://m.weibo.cn', name: 'XSRF-TOKEN' })
 
   const headers: Record<string, string> = {
-    'x-requested-with': 'XMLHttpRequest',
     accept: 'application/json, text/plain, */*',
-    ...(xsrfCookie?.value ? { 'x-xsrf-token': xsrfCookie.value } : {}),
+    // The WebIM SPA sends neither X-Requested-With nor X-XSRF-Token. Mirror it
+    // exactly; the session rule below supplies the API Referer it requires.
+    ...(apiHost === 'm.weibo.cn' ? { 'x-requested-with': 'XMLHttpRequest' } : {}),
+    ...(apiHost === 'm.weibo.cn' && xsrfCookie?.value ? { 'x-xsrf-token': xsrfCookie.value } : {}),
   }
 
+  await ensureMediaRequestHeaderRules()
   const response = await fetch(message.url, {
     credentials: 'include',
     headers,
@@ -169,6 +176,7 @@ interface MediaFetchResponse {
 const allowedMediaHostSuffixes = ['sinaimg.cn', 'sinajs.cn', 'weibocdn.com']
 export const maxBackgroundMediaBytes = 150 * 1024 * 1024
 const mediaRequestHeaderRuleId = 10_401
+export const mweiboRequestHeaderRuleId = 10_402
 const backgroundRequestTabId = -1
 
 let mediaRequestHeaderRulesPromise: Promise<void> | null = null
@@ -199,6 +207,32 @@ export function createMediaRequestHeaderRule(): Browser.declarativeNetRequest.Ru
   }
 }
 
+export function createMweiboRequestHeaderRule(): Browser.declarativeNetRequest.Rule {
+  return {
+    id: mweiboRequestHeaderRuleId,
+    priority: 1,
+    action: {
+      type: 'modifyHeaders',
+      requestHeaders: [
+        // api.weibo.com rejects WebIM queries with error 10012 without the
+        // chat SPA's Referer. A service-worker fetch cannot set it directly,
+        // so the session rule injects the exact header the page sends.
+        {
+          header: 'Referer',
+          operation: 'set',
+          value: 'https://api.weibo.com/chat',
+        },
+        { header: 'Origin', operation: 'remove' },
+      ],
+    },
+    condition: {
+      regexFilter: '^https://api\\.weibo\\.com/webim/',
+      resourceTypes: ['xmlhttprequest'],
+      tabIds: [backgroundRequestTabId],
+    },
+  }
+}
+
 async function ensureMediaRequestHeaderRules(): Promise<void> {
   if (!mediaRequestHeaderRulesPromise) {
     mediaRequestHeaderRulesPromise = installMediaRequestHeaderRules()
@@ -212,7 +246,7 @@ async function installMediaRequestHeaderRules(): Promise<void> {
 
   try {
     await browser.declarativeNetRequest.updateDynamicRules?.({
-      removeRuleIds: [mediaRequestHeaderRuleId],
+      removeRuleIds: [mediaRequestHeaderRuleId, mweiboRequestHeaderRuleId],
     })
   } catch (error) {
     console.warn('清理旧媒体下载动态请求头规则失败', error)
@@ -220,8 +254,8 @@ async function installMediaRequestHeaderRules(): Promise<void> {
 
   try {
     await browser.declarativeNetRequest.updateSessionRules({
-      removeRuleIds: [mediaRequestHeaderRuleId],
-      addRules: [createMediaRequestHeaderRule()],
+      removeRuleIds: [mediaRequestHeaderRuleId, mweiboRequestHeaderRuleId],
+      addRules: [createMediaRequestHeaderRule(), createMweiboRequestHeaderRule()],
     })
   } catch (error) {
     console.warn('安装媒体下载请求头规则失败', error)

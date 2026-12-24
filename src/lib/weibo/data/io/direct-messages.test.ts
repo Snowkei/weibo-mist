@@ -80,6 +80,68 @@ describe('direct message adapter', () => {
     expect(page.items[0]?.user).toMatchObject({ id: 'friend', name: '朋友' })
   })
 
+  it('adapts real WebIM contacts.json entries, formats RFC dates and skips system folders', () => {
+    const payload = {
+      totalNumber: 4,
+      next_cursor: 0,
+      contacts: [
+        {
+          unread_count: 3,
+          user: {
+            idstr: '7001',
+            type: 1,
+            name: '真实联系人',
+            profile_image_url: 'https://tvax.example/a.jpg',
+            verified: true,
+          },
+          message: {
+            idstr: 'mid-1',
+            created_at: 'Thu Dec 24 19:16:35 +0800 2026',
+            text: '今晚一起吃饭吗 [微笑]',
+            sender_screen_name: '对方',
+          },
+        },
+        {
+          unread_count: 5,
+          user: {
+            idstr: '8001',
+            type: 2,
+            name: '测试群聊',
+            profile_image_url: 'https://tvax.example/g.jpg',
+          },
+          message: { idstr: 'mid-2', created_at: 'Thu Dec 24 18:00:00 +0800 2026', text: '[图片]' },
+        },
+        {
+          unread_count: 9,
+          user: { idstr: '9001', type: 12, name: '系统通知' },
+          message: {
+            idstr: 'mid-3',
+            created_at: 'Wed Dec 23 20:28:16 +0800 2026',
+            text: '系统消息',
+          },
+        },
+      ],
+    }
+    const page = adaptDirectMessagesResponse(payload)
+    expect(page.items).toHaveLength(2)
+    expect(page.items[0]).toMatchObject({
+      id: 'dm-mid-1',
+      text: '今晚一起吃饭吗 [微笑]',
+      source: '私信',
+      unread: 3,
+      user: {
+        id: '7001',
+        name: '真实联系人',
+        verified: true,
+        avatarUrl: 'https://tvax.example/a.jpg',
+      },
+    })
+    expect(page.items[0]?.createdAtLabel).not.toContain('Thu Dec')
+    expect(page.items[1]).toMatchObject({ source: '群聊', unread: 5, text: '[图片]' })
+    expect(page.items.some((item) => item.user.name === '系统通知')).toBe(false)
+    expect(page.nextCursor).toBeNull()
+  })
+
   it('normalizes arrays nested under data.band_list and returns an empty page for unknown payloads', () => {
     expect(findDirectMessageEntries({ data: { band_list: [] } })).toEqual([])
     expect(adaptDirectMessagesResponse(null).items).toEqual([])

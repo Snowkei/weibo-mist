@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   assertAllowedMediaUrl,
   assertAllowedMweiboFetchUrl,
+  createMweiboRequestHeaderRule,
   createMediaRequestHeaderRule,
   handleMediaFetch,
   handleMediaHead,
@@ -27,6 +28,24 @@ describe('background media request header rule', () => {
     expect(rule.condition.tabIds).toEqual([-1])
     expect(rule.condition.resourceTypes).not.toContain('media')
     expect(rule.condition.resourceTypes).not.toContain('image')
+  })
+})
+
+describe('background WebIM request header rule', () => {
+  it('adds the chat Referer only to background WebIM API requests', () => {
+    const rule = createMweiboRequestHeaderRule()
+
+    expect(rule.condition).toMatchObject({
+      regexFilter: '^https://api\\.weibo\\.com/webim/',
+      resourceTypes: ['xmlhttprequest'],
+      tabIds: [-1],
+    })
+    expect(rule.action.requestHeaders).toEqual(
+      expect.arrayContaining([
+        { header: 'Referer', operation: 'set', value: 'https://api.weibo.com/chat' },
+        { header: 'Origin', operation: 'remove' },
+      ]),
+    )
   })
 })
 
@@ -224,6 +243,22 @@ describe('m.weibo fetch allowlist', () => {
     expect(() => {
       assertAllowedMweiboFetchUrl('https://weibo.com/api/remind/unread')
     }).toThrow('unsupported-mweibo-url')
+  })
+
+  it('allows the WebIM contacts and legacy DM endpoints only', () => {
+    expect(() =>
+      assertAllowedMweiboFetchUrl(
+        'https://api.weibo.com/webim/2/direct_messages/contacts.json?special_source=3&count=50',
+      ),
+    ).not.toThrow()
+    expect(() =>
+      assertAllowedMweiboFetchUrl(
+        'https://api.weibo.com/webim/2/direct_messages/recent_messages.json?source=209678993',
+      ),
+    ).not.toThrow()
+    expect(() =>
+      assertAllowedMweiboFetchUrl('https://api.weibo.com/webim/2/direct_messages/send.json'),
+    ).toThrow('unsupported-mweibo-endpoint')
   })
 
   it('rejects unrelated m.weibo.cn paths', () => {

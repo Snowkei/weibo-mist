@@ -3,8 +3,8 @@ import { mweiboFetch } from '@/lib/weibo/services/m-weibo-client'
 
 type UnknownRecord = Record<string, unknown>
 
-const DM_RECENT_MESSAGES_URL =
-  'https://api.weibo.com/webim/2/direct_messages/recent_messages.json?source=209678993'
+const DM_CONTACTS_URL =
+  'https://api.weibo.com/webim/2/direct_messages/contacts.json?special_source=3&add_virtual_user=3,4&is_include_group=0&need_back=0,0&is_include_folder=1&count=50&source=209678993'
 
 function asRecord(value: unknown): UnknownRecord | null {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -126,8 +126,14 @@ function adaptDmUser(raw: unknown): DirectMessageNotification['user'] {
 
 function formatCreatedAt(raw: unknown): string {
   if (typeof raw === 'string' && raw.trim()) {
-    if (/^\d{10,13}$/.test(raw.trim())) return formatCreatedAt(Number(raw.trim()))
-    return raw.trim()
+    const trimmed = raw.trim()
+    if (/^\d{10,13}$/.test(trimmed)) return formatCreatedAt(Number(trimmed))
+    // WebIM contacts use RFC-like timestamps:
+    // "Thu Dec 24 19:16:35 +0800 2026". Date.parse handles them, while the
+    // old adapter showed the raw server string in every private-message row.
+    const parsed = Date.parse(trimmed)
+    if (Number.isFinite(parsed)) return formatCreatedAt(parsed)
+    return trimmed
   }
   if (typeof raw !== 'number' || !Number.isFinite(raw)) return ''
   const ms = raw < 10_000_000_000 ? raw * 1000 : raw
@@ -152,11 +158,16 @@ function pickDmSender(item: UnknownRecord, myUid?: string): unknown {
 }
 
 export function adaptDirectMessagesResponse(payload: unknown, myUid?: string): NotificationsPage {
+  const root = asRecord(payload)
   const entries = findDirectMessageEntries(payload)
   const items: DirectMessageNotification[] = []
   const seenIds = new Set<string>()
 
+  const contactsPayload = Array.isArray(root?.contacts)
   entries.forEach((item, index) => {
+    // contacts.json mixes people (type 1), group chats (type 2) and system
+    // notification folders (type 12). The 私信 list should only contain chats.
+    if (contactsPayload && asRecord(item.user)?.type === 12) return
     const wrapped = asRecord(
       item.last_message ?? item.last_msg ?? item.latest_message ?? item.message ?? item.lastMessage,
     )
@@ -196,9 +207,12 @@ export function adaptDirectMessagesResponse(payload: unknown, myUid?: string): N
       source: textField(message, ['source', 'from_source']) || '私信',
       unread: Number.isFinite(unread) ? unread : 0,
     })
+    if (contactsPayload && asRecord(item.user)?.type === 2) {
+      const last = items[items.length - 1]
+      if (last) last.source = '群聊'
+    }
   })
 
-  const root = asRecord(payload)
   const data = asRecord(root?.data)
   const nextCursorValue = data?.next_cursor ?? root?.next_cursor
   return {
@@ -209,13 +223,15 @@ export function adaptDirectMessagesResponse(payload: unknown, myUid?: string): N
 
 export async function loadDirectMessages(cursor?: string | null): Promise<NotificationsPage> {
   if (cursor) {
-    // The recent-message endpoint is a snapshot; older cursors are not part of its contract.
+    // contacts.json is the latest 50 conversations; it has no page-through contract.
     return { items: [], nextCursor: null }
   }
-  const payload = await mweiboFetch<unknown>(DM_RECENT_MESSAGES_URL)
+  const payload = await mweiboFetch<unknown>(`${DM_CONTACTS_URL}&t=${Date.now()}`)
   const root = asRecord(payload)
-  if (root && (root.error_code || root.error)) {
-    throw new Error(textField(root, ['error', 'msg', 'message']) || '私信加载失败')
+  if (root && (root.error_code || root.error || root.msg === '服务异常')) {
+    const code = textField(root, ['error_code', 'errno'])
+    const detail = textField(root, ['error', 'msg', 'message']) || '私信加载失败'
+    throw new Error(code ? `WebIM ${code}：${detail}` : detail)
   }
   return adaptDirectMessagesResponse(payload)
 }
