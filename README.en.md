@@ -18,9 +18,9 @@ This is an independent redesign based on [nnecec/xb](https://github.com/nnecec/x
 
 ## What is different
 
-- **X-style information architecture** — three columns, timeline tabs directly in the left rail, resizable columns and an extensible multi-column workspace.
+- **X-style information architecture** — three columns, horizontal timeline tabs at the top of Home and Follow groups, resizable columns and an extensible multi-column workspace.
 - **Apple-inspired surfaces** — porcelain light mode (`#f5f5f7` background, white cards) and warm graphite dark mode (`#0c0c0f`), system fonts, translucent blurred toolbars and 24px rounded discovery cards. The default Mist preset accents focus and active states with `#0071e3`; every other backdrop brings its own complete accent palette.
-- **Built for real accounts** — built-in timelines and Weibo follow groups are vertical tabs in the left rail. Use the sliders next to the section title to reorder, hide/show or create a follow group; the column-manager entry stays hidden for now.
+- **Built for real accounts** — Home keeps recommendations, following, special-follow and friends-circle as its top tabs, and the `＋` button pins custom follow groups there in any order. The dedicated Follow groups page puts every custom group in a horizontal, reorderable tab strip; the column-manager entry stays hidden for now.
 - **Everything still works** — official login and captcha flow, recommendations, following, special-follow, friends circle, custom groups, likes, reposts, comments, composing posts, videos, music, polls, articles, super topics, search, long posts, full-size media viewing, personal pages, multiple columns, browsing history, media download, share-as-image, custom fonts/themes and reduced-motion support.
 
 ## Personalization & newer details
@@ -36,6 +36,7 @@ This is an independent redesign based on [nnecec/xb](https://github.com/nnecec/x
 - **Your own reach & likers** — your own posts show a reading-reach metric when Weibo returns `reads_count`; clicking a detail like count opens the list of users who liked it.
 - **One original detail composer** — the Operations setting controls the original inline detail flow: one bottom input for commenting and reposting, with a single click switching its purpose. Image attachments use a clear text button with real previews instead of an icon-only trigger.
 - **Backup & restore** — the Backup & restore settings module exports all local settings as a versioned JSON file and restores them atomically after validation. Backups can contain API keys, so keep them private.
+- **In-app navigation hierarchy** — Home, Follow groups, Explore, Favorites, History, Notifications and Profile are peer destinations, so switching between them never shows a back button. Back appears only after drilling into a topic, search, profile or post detail and unwinds Mist's own stack. A post opened from Notifications or History returns to that exact Mist section; a directly opened detail falls back to its profile parent or Home instead of leaving Mist.
 
 ## Install
 

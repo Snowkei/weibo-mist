@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Outlet, useNavigate } from 'react-router'
+import { Outlet } from 'react-router'
 import { toast } from 'sonner'
 
 import type { HomeTab } from '@/lib/app-settings'
@@ -10,11 +10,8 @@ import {
   type AppShellContextValue,
 } from '@/lib/weibo/app/app-shell-context'
 import { RewritePausedCard, ShellFrame } from '@/lib/weibo/app/app-shell-layout'
-import {
-  canGoBackInBrowserHistory,
-  createBrowserPageRuntime,
-  PageRuntimeProvider,
-} from '@/lib/weibo/app/page-runtime'
+import { createBrowserPageRuntime, PageRuntimeProvider } from '@/lib/weibo/app/page-runtime'
+import { useInAppNavigation } from '@/lib/weibo/app/use-in-app-navigation'
 import { AuthRequiredDialog } from '@/lib/weibo/components/auth-required-dialog'
 import { CommentModal } from '@/lib/weibo/components/comment-modal'
 import { ComposeDialog } from '@/lib/weibo/components/compose-dialog'
@@ -57,7 +54,7 @@ function readMainScrollRoot(root: MainScrollRoot) {
 }
 
 export function AppShell() {
-  const navigate = useNavigate()
+  const { navigate, back: goBack, canGoBack } = useInAppNavigation()
   const page = useWeiboPage()
   const queryClient = useQueryClient()
 
@@ -106,9 +103,10 @@ export function AppShell() {
         page,
         navigate,
         getScrollRoot: () => (useDocumentScroll ? null : readMainScrollRoot(mainRef)),
-        canGoBack: canGoBackInBrowserHistory() && page.kind !== 'home',
+        canGoBack,
+        goBack,
       }),
-    [mainRef, navigate, page, useDocumentScroll],
+    [canGoBack, goBack, mainRef, navigate, page, useDocumentScroll],
   )
 
   const refreshTimeline = useCallback(() => {

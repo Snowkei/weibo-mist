@@ -117,6 +117,7 @@ function NavButton({
   ) : to && !disabled ? (
     <Link
       to={to}
+      replace
       {...linkProps}
       className={cn(buttonVariants({ variant: variant ?? 'ghost', size }), sharedClassName)}
       onClick={onClick}
@@ -273,6 +274,7 @@ export function NavigationRail({
         <div className="mb-4 flex shrink-0 justify-start">
           <Link
             to="/"
+            replace
             aria-label="返回主页"
             className={cn(
               'mist-brand-lockup focus-visible:ring-ring/50 rounded-2xl transition-opacity duration-150 ease-out hover:opacity-90 focus-visible:ring-3 focus-visible:outline-none',

@@ -3,57 +3,24 @@ import { createRef, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
 import {
-  canGoBackInBrowserHistory,
   createBrowserPageRuntime,
   PageRuntimeProvider,
   usePageRuntime,
 } from '@/lib/weibo/app/page-runtime'
 
-describe('canGoBackInBrowserHistory', () => {
-  it('treats a router index above zero as backable when length only moved from 1 to 2', () => {
-    expect(
-      canGoBackInBrowserHistory({ length: 2, state: { idx: 1 } }, '', 'https://weibo.com'),
-    ).toBe(true)
-  })
-
-  it('does not treat the first router entry as backable when the extra length is a new tab', () => {
-    expect(
-      canGoBackInBrowserHistory({ length: 2, state: { idx: 0 } }, '', 'https://weibo.com'),
-    ).toBe(false)
-  })
-
-  it('allows back after a full page load that still has a same-origin referrer', () => {
-    expect(
-      canGoBackInBrowserHistory(
-        { length: 2, state: { idx: 0 } },
-        'https://weibo.com/',
-        'https://weibo.com',
-      ),
-    ).toBe(true)
-  })
-
-  it('keeps the old length threshold when the router did not record an index', () => {
-    expect(canGoBackInBrowserHistory({ length: 2, state: null }, '', 'https://weibo.com')).toBe(
-      false,
-    )
-    expect(canGoBackInBrowserHistory({ length: 3, state: null }, '', 'https://weibo.com')).toBe(
-      true,
-    )
-  })
-})
-
 describe('page runtime', () => {
-  it('maps status navigation, browser back and scrolling behind one interface', () => {
+  it('routes status navigation and back through the in-app navigator', () => {
     const navigate = vi.fn()
-    vi.spyOn(window.history, 'length', 'get').mockReturnValue(3)
-    vi.spyOn(window.history, 'state', 'get').mockReturnValue(null)
+    const goBack = vi.fn()
     const scrollRootRef = createRef<HTMLDivElement>()
     const scrollTo = vi.fn()
     scrollRootRef.current = { scrollTop: 36, scrollTo } as unknown as HTMLDivElement
     const runtime = createBrowserPageRuntime({
       navigate,
+      goBack,
       page: { kind: 'home', tab: 'for-you' },
       getScrollRoot: () => scrollRootRef.current,
+      canGoBack: true,
     })
 
     runtime.openStatus({
@@ -65,25 +32,43 @@ describe('page runtime', () => {
     runtime.resetScroll()
     runtime.scrollToTop()
 
-    expect(navigate).toHaveBeenNthCalledWith(1, '/author-id/status-id')
-    expect(navigate).toHaveBeenNthCalledWith(2, -1)
+    expect(navigate).toHaveBeenCalledTimes(1)
+    expect(navigate).toHaveBeenCalledWith('/author-id/status-id')
+    expect(goBack).toHaveBeenCalledTimes(1)
     expect(scrollRootRef.current.scrollTop).toBe(0)
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
   })
 
-  it('goes back through the router when the session length started at 1', () => {
+  it('never delegates back to browser history and falls back to the in-app home', () => {
     const navigate = vi.fn()
-    vi.spyOn(window.history, 'length', 'get').mockReturnValue(2)
-    vi.spyOn(window.history, 'state', 'get').mockReturnValue({ idx: 1 })
     const runtime = createBrowserPageRuntime({
       navigate,
       page: { kind: 'status', authorId: 'author-id', statusId: 'status-id' },
       getScrollRoot: () => null,
+      canGoBack: true,
     })
 
     runtime.back()
 
-    expect(navigate).toHaveBeenCalledWith(-1)
+    expect(navigate).toHaveBeenCalledWith('/', { replace: true })
+    expect(navigate).not.toHaveBeenCalledWith(-1)
+  })
+
+  it('does nothing on back when the page is not allowed to go back', () => {
+    const navigate = vi.fn()
+    const goBack = vi.fn()
+    const runtime = createBrowserPageRuntime({
+      navigate,
+      goBack,
+      page: { kind: 'history' },
+      getScrollRoot: () => null,
+      canGoBack: false,
+    })
+
+    runtime.back()
+
+    expect(goBack).not.toHaveBeenCalled()
+    expect(navigate).not.toHaveBeenCalled()
   })
 
   it('falls back to window scrolling when no inner scroll root is attached', () => {

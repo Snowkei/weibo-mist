@@ -1,48 +1,8 @@
 import { createContext, type ReactNode, type RefObject, useContext } from 'react'
-import type { NavigateFunction, NavigateOptions } from 'react-router'
+import type { NavigateOptions } from 'react-router'
 
 import type { StatusDetailNavigationItem } from '@/lib/weibo/models/feed'
 import type { WeiboPageDescriptor } from '@/lib/weibo/route/page-descriptor'
-
-interface BrowserHistorySnapshot {
-  length: number
-  state: unknown
-}
-
-/**
- * 主列能不能后退。
- *
- * React Router 把当前位置记在 history.state.idx。新标签的 history.length
- * 在 Chrome 里通常从 2 起算（新标签页也算一条），百分浏览器这类分支从 1 起算。
- * 用 length > 2 会把后一种浏览器里「信息流再点进详情」看成没有上一页。
- * idx 为 0 时，只有同源 referrer 才说明这一页是整页跳转留下的，前面还有微博页面。
- * 没有 idx 时，沿用 length > 2，避免把新标签页当成可返回的一页。
- */
-export function canGoBackInBrowserHistory(
-  history: BrowserHistorySnapshot = window.history,
-  referrer = document.referrer,
-  origin = window.location.origin,
-): boolean {
-  const index = readRouterHistoryIndex(history.state)
-  if (index !== null && index > 0) return true
-  if (history.length > 1 && hasSameOriginReferrer(referrer, origin)) return true
-  return index === null && history.length > 2
-}
-
-function readRouterHistoryIndex(state: unknown): number | null {
-  if (typeof state !== 'object' || state === null || !('idx' in state)) return null
-  const index = (state as { idx: unknown }).idx
-  return typeof index === 'number' && Number.isFinite(index) ? index : null
-}
-
-function hasSameOriginReferrer(referrer: string, origin: string): boolean {
-  if (!referrer) return false
-  try {
-    return new URL(referrer).origin === origin
-  } catch {
-    return false
-  }
-}
 
 export interface PageRuntime {
   page: WeiboPageDescriptor
@@ -58,9 +18,10 @@ export interface PageRuntime {
 
 interface BrowserPageRuntimeInput {
   page: WeiboPageDescriptor
-  navigate: NavigateFunction
+  navigate: (to: string, options?: NavigateOptions) => void
   getScrollRoot: () => HTMLDivElement | null
   canGoBack?: boolean
+  goBack?: () => void
 }
 
 export function createBrowserPageRuntime({
@@ -68,6 +29,7 @@ export function createBrowserPageRuntime({
   navigate,
   getScrollRoot,
   canGoBack = false,
+  goBack,
 }: BrowserPageRuntimeInput): PageRuntime {
   const scrollRootRef = {
     get current() {
@@ -87,11 +49,13 @@ export function createBrowserPageRuntime({
     },
     canGoBack,
     back: () => {
-      if (canGoBackInBrowserHistory()) {
-        navigate(-1)
-      } else {
-        window.location.href = 'https://weibo.com'
+      if (!canGoBack) return
+      if (goBack) {
+        goBack()
+        return
       }
+      // 独立使用时的安全默认：留在站内主页，不把控制权交回宿主路由。
+      navigate('/', { replace: true })
     },
     resetScroll() {
       if (scrollRootRef.current) {
