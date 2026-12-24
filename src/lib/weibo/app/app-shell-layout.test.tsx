@@ -390,7 +390,7 @@ describe('ShellFrame', () => {
     expect(document.querySelector('[data-column-canvas]')).toHaveClass('overflow-x-hidden')
     expect(track?.firstElementChild).toContainElement(navigation)
     expect(track?.children[1]).toBe(primaryColumn)
-    expect(screen.getByRole('button', { name: '列管理' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '列管理' })).not.toBeInTheDocument()
     expect(document.querySelector('[data-auxiliary-column]')).toBeInTheDocument()
     expect(screen.getByRole('separator', { name: '调整主列宽' })).toBeInTheDocument()
     expect(navigation.closest('aside')).not.toHaveClass('border-r')

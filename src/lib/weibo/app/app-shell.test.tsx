@@ -193,7 +193,7 @@ describe('AppShell', () => {
 
     renderWeiboShell(['/'])
 
-    expect(screen.getByRole('button', { name: '列管理' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '列管理' })).not.toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: '删除列' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '正在关注', level: 1 })).toBeInTheDocument()
     expect(document.querySelector('[data-column-canvas]')).toHaveClass('overflow-x-hidden')
@@ -214,8 +214,7 @@ describe('AppShell', () => {
       'rounded-lg',
     )
     expect(document.querySelector('[data-column-header]')).not.toBeInTheDocument()
-    const columnControl = screen.getByRole('button', { name: '列管理' })
-    expect(columnControl).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '列管理' })).not.toBeInTheDocument()
     const auxiliaryColumnControl = screen.queryByRole('button', { name: '我关注的列操作' })
     if (auxiliaryColumnControl) await user.click(auxiliaryColumnControl)
     expect(screen.queryByRole('menuitem', { name: '向左移' })).not.toBeInTheDocument()
@@ -271,6 +270,9 @@ describe('AppShell', () => {
   })
 
   it('opens the compose modal from a status-detail reply action', async () => {
+    getAppSettingsStore().setState({
+      feed: { ...getAppSettingsStore().getState().feed, detailOriginalComposer: false },
+    })
     vi.mocked(loadStatusDetail).mockResolvedValue({
       status: {
         id: '501',

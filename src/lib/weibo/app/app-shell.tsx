@@ -262,6 +262,8 @@ export function AppShell() {
               setComposeDraft('')
               setComposeOpen(true)
             }}
+            onHomeTabChange={onHomeTabChange}
+            onFollowGroupChange={onFollowGroupChange}
             onSidebarCollapsedChange={(collapsed) =>
               void updateSettings({
                 navigation: { sidebarCollapsed: collapsed },

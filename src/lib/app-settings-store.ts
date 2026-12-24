@@ -25,6 +25,8 @@ export interface AppSettingsStoreState extends AppSettings {
   isHydrated: boolean
   hydrate: () => Promise<void>
   updateSettings: (patch: AppSettingsPatch) => Promise<void>
+  /** Replace every persisted group atomically (used when restoring a backup). */
+  replaceSettings: (settings: AppSettings) => Promise<void>
   addUserTheme: (theme: UserTheme) => Promise<void>
   deleteUserTheme: (id: string) => Promise<void>
   updateUserTheme: (
@@ -90,6 +92,13 @@ export function createAppSettingsStore(
         set({ ...settings, isHydrated: true })
       },
       updateSettings: updateAndPersist,
+      async replaceSettings(settings) {
+        const normalized = normalizeAppSettings(settings)
+        set(normalized)
+        const persistTask = persistQueue.then(() => persistAppSettings(normalized, storageArea))
+        persistQueue = persistTask.catch(() => {})
+        await persistTask
+      },
       async addUserTheme(theme) {
         const current = get()
         await updateAndPersist({

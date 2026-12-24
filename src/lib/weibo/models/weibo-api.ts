@@ -169,6 +169,9 @@ export interface WeiboStatus {
   reposts_count?: number
   comments_count?: number
   attitudes_count?: number
+  /** 阅读量；不同端点会使用 snake / camel 两种拼法。 */
+  reads_count?: number | string
+  readsCount?: number | string
   favorited?: boolean
   attitudes_status?: number | boolean
   title?: {

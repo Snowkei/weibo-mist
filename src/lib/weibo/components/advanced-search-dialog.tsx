@@ -5,6 +5,7 @@ import {
   FileText,
   Flame,
   Image as ImageIcon,
+  Pencil,
   RotateCcw,
   Search,
   SlidersHorizontal,
@@ -23,6 +24,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
+import { useOptionalAppShellContext } from '@/lib/weibo/app/app-shell-context'
+import { cleanTopicName } from '@/lib/weibo/components/topic-compose-button'
 import {
   DEFAULT_ADVANCED_SEARCH_FILTERS,
   filterAndSortSearchStatuses,
@@ -161,6 +164,8 @@ export function AdvancedSearchDialog({
   const [filters, setFilters] = useState<AdvancedSearchFilters>(DEFAULT_ADVANCED_SEARCH_FILTERS)
   // 打开结果中的微博时先让出详情页；浏览器返回后自动恢复原搜索窗口与结果。
   const page = useWeiboPage()
+  const shell = useOptionalAppShellContext()
+  const contextualTopic = cleanTopicName(submitted)
   const dialogVisible = open && page.kind !== 'status'
 
   useEffect(() => {
@@ -203,7 +208,7 @@ export function AdvancedSearchDialog({
 
   return (
     <Dialog open={dialogVisible} onOpenChange={onOpenChange}>
-      <DialogContent className="mist-advanced-search bg-background flex max-h-[min(860px,calc(100dvh-40px))] max-w-[min(760px,calc(100vw-28px))] flex-col gap-0 overflow-hidden rounded-[28px] border p-0 shadow-[0_28px_90px_-24px_rgba(0,0,0,0.5)] sm:max-w-[760px]">
+      <DialogContent className="mist-advanced-search bg-background relative flex max-h-[min(860px,calc(100dvh-40px))] max-w-[min(760px,calc(100vw-28px))] flex-col gap-0 overflow-hidden rounded-[28px] border p-0 shadow-[0_28px_90px_-24px_rgba(0,0,0,0.5)] sm:max-w-[760px]">
         <DialogHeader className="flex shrink-0 flex-row items-center gap-3 border-b px-5 py-4 pe-12 text-left">
           <div className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-sky-400 to-indigo-500 text-white shadow-md shadow-indigo-500/20">
             <SlidersHorizontal aria-hidden="true" className="size-[18px]" />
@@ -289,7 +294,7 @@ export function AdvancedSearchDialog({
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pt-4 pb-24">
           {!submitted ? (
             <div className="flex min-h-[300px] flex-col items-center justify-center px-6 text-center">
               <div className="bg-muted/70 text-muted-foreground mb-4 flex size-16 items-center justify-center rounded-[22px]">
@@ -397,6 +402,19 @@ export function AdvancedSearchDialog({
             </>
           )}
         </div>
+        {submitted && contextualTopic ? (
+          <button
+            type="button"
+            data-glass-control="true"
+            data-testid="search-topic-compose"
+            aria-label={`带上话题 #${contextualTopic}# 发微博`}
+            title={`带 #${contextualTopic}# 发微博`}
+            onClick={() => shell?.openComposeDraft?.(`#${contextualTopic}# `)}
+            className="mist-topic-compose bg-foreground text-background absolute right-5 bottom-5 z-30 grid size-12 place-items-center rounded-full shadow-[0_10px_30px_rgba(0,0,0,.24),inset_0_1px_0_rgba(255,255,255,.25)] transition-[transform,box-shadow] duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none"
+          >
+            <Pencil className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+          </button>
+        ) : null}
       </DialogContent>
     </Dialog>
   )

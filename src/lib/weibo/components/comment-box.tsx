@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -24,6 +24,8 @@ interface CommentBoxProps {
   placeholder?: string
   onSubmitSuccess?: () => void
   compact?: boolean
+  /** Bump to focus the editor after tapping comment / repost in detail. */
+  focusKey?: string | number
 }
 
 export function CommentBox({
@@ -31,6 +33,7 @@ export function CommentBox({
   placeholder,
   onSubmitSuccess,
   compact = false,
+  focusKey,
 }: CommentBoxProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState('')
@@ -38,6 +41,15 @@ export function CommentBox({
   const [images, setImages] = useState<PendingComposeImage[]>([])
   const uid = getCurrentUserUid()
   const queryClient = useQueryClient()
+  useEffect(() => {
+    if (focusKey === undefined) return
+    const textarea = textareaRef.current
+    if (!textarea) return
+    textarea.focus({ preventScroll: true })
+    if (typeof textarea.scrollIntoView === 'function') {
+      textarea.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+    }
+  }, [focusKey])
 
   const isRepost = target.mode === 'repost'
   const checkboxLabel = isRepost ? '同时评论原微博' : '同时转发原微博'
@@ -96,7 +108,10 @@ export function CommentBox({
   }
 
   return (
-    <div className="border-foreground/20 flex flex-col gap-2 rounded-xl border p-2">
+    <div
+      className="border-border/80 bg-background/55 flex flex-col gap-2 rounded-2xl border p-2 shadow-[inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-sm"
+      data-compose-mode={target.mode}
+    >
       <Textarea
         ref={textareaRef}
         aria-label={isRepost ? '转发内容' : '评论内容'}

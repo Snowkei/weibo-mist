@@ -34,3 +34,8 @@ export function useAppShellContext(): AppShellContextValue {
   }
   return context
 }
+
+/** Optional variant for dialogs and widgets that are also rendered in isolated tests. */
+export function useOptionalAppShellContext(): AppShellContextValue | null {
+  return useContext(AppShellContext)
+}

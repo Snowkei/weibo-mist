@@ -259,6 +259,8 @@ export interface FlatAppSettings {
   imageGenCardStyle: CardStyle
   hotSearchType: HotSearchType
   feedInteractionMode: FeedInteractionMode
+  /** 详情页使用微博原版底部输入框，评论 / 转发快捷切换，而不是弹窗。 */
+  detailOriginalComposer: boolean
   feedPrimaryActionOrder: FeedPrimaryActionId[]
   feedToolbarButtonIds: FeedToolbarButtonId[]
   browsingHistoryLimit: BrowsingHistoryLimit
@@ -270,6 +272,10 @@ export interface FlatAppSettings {
   firstLoadRedirect: HomeTab
   homeTab: HomeTab
   homeGroupId: string | null
+  /** 左侧时间线分组顺序：tab:<HomeTab> 或 group:<gid>。空数组表示默认顺序。 */
+  homeGroupOrder: string[]
+  /** 从左侧时间线列表隐藏的分组。 */
+  homeHiddenGroups: string[]
   customThemeLightCss: string
   customThemeDarkCss: string
   selectedThemeType: SelectedThemeType
@@ -343,6 +349,7 @@ export interface FeedSettings extends Pick<
   | 'commentCardCollapseRepliesByDefault'
   | 'hotSearchType'
   | 'feedInteractionMode'
+  | 'detailOriginalComposer'
   | 'feedPrimaryActionOrder'
   | 'feedToolbarButtonIds'
   | 'browsingHistoryLimit'
@@ -359,7 +366,7 @@ export interface ImageGenSettings extends Pick<
 
 export interface HomeSettings extends Pick<
   FlatAppSettings,
-  'firstLoadRedirect' | 'homeTab' | 'homeGroupId'
+  'firstLoadRedirect' | 'homeTab' | 'homeGroupId' | 'homeGroupOrder' | 'homeHiddenGroups'
 > {}
 
 export interface FeatureSettings extends Pick<FlatAppSettings, 'xbTopicPage' | 'ratingEnabled'> {}
@@ -495,6 +502,7 @@ export const DEFAULT_FLAT_APP_SETTINGS: FlatAppSettings = {
   imageGenCardStyle: 'default' as CardStyle,
   hotSearchType: 'hot' as HotSearchType,
   feedInteractionMode: 'x',
+  detailOriginalComposer: true,
   feedPrimaryActionOrder: ['comment', 'repost', 'like'],
   feedToolbarButtonIds: [],
   browsingHistoryLimit: 200,
@@ -506,6 +514,8 @@ export const DEFAULT_FLAT_APP_SETTINGS: FlatAppSettings = {
   firstLoadRedirect: 'for-you',
   homeTab: 'for-you',
   homeGroupId: null,
+  homeGroupOrder: [],
+  homeHiddenGroups: [],
   customThemeLightCss: '',
   customThemeDarkCss: '',
   selectedThemeType: 'preset',
@@ -576,6 +586,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
       DEFAULT_FLAT_APP_SETTINGS.commentCardCollapseRepliesByDefault,
     hotSearchType: DEFAULT_FLAT_APP_SETTINGS.hotSearchType,
     feedInteractionMode: DEFAULT_FLAT_APP_SETTINGS.feedInteractionMode,
+    detailOriginalComposer: DEFAULT_FLAT_APP_SETTINGS.detailOriginalComposer,
     feedPrimaryActionOrder: DEFAULT_FLAT_APP_SETTINGS.feedPrimaryActionOrder,
     feedToolbarButtonIds: DEFAULT_FLAT_APP_SETTINGS.feedToolbarButtonIds,
     browsingHistoryLimit: DEFAULT_FLAT_APP_SETTINGS.browsingHistoryLimit,
@@ -591,6 +602,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     firstLoadRedirect: DEFAULT_FLAT_APP_SETTINGS.firstLoadRedirect,
     homeTab: DEFAULT_FLAT_APP_SETTINGS.homeTab,
     homeGroupId: DEFAULT_FLAT_APP_SETTINGS.homeGroupId,
+    homeGroupOrder: DEFAULT_FLAT_APP_SETTINGS.homeGroupOrder,
+    homeHiddenGroups: DEFAULT_FLAT_APP_SETTINGS.homeHiddenGroups,
   },
   features: {
     xbTopicPage: DEFAULT_FLAT_APP_SETTINGS.xbTopicPage,
@@ -779,6 +792,22 @@ function normalizeFeedPrimaryActionOrder(value: unknown): FeedPrimaryActionId[] 
   }
 
   return unique
+}
+
+/** 左侧时间线分组偏好（顺序 / 隐藏）。只接受 `tab:` 与 `group:` 键。 */
+export function normalizeHomeGroupKeyList(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  for (const item of value) {
+    if (typeof item !== 'string') continue
+    const key = item.trim()
+    if (key.length === 0 || key.length > 120) continue
+    if (!/^(tab:(for-you|following|special-follow|friend-circle)|group:[^:\s]+)$/.test(key)) {
+      continue
+    }
+    seen.add(key)
+  }
+  return Array.from(seen).slice(0, 120)
 }
 
 function isFeedToolbarButtonId(value: unknown): value is FeedToolbarButtonId {
@@ -1253,6 +1282,10 @@ function normalizeFlatAppSettings(value: unknown): FlatAppSettings {
           ? 'x'
           : 'weibo'
         : DEFAULT_FLAT_APP_SETTINGS.feedInteractionMode,
+    detailOriginalComposer:
+      typeof candidate.detailOriginalComposer === 'boolean'
+        ? candidate.detailOriginalComposer
+        : DEFAULT_FLAT_APP_SETTINGS.detailOriginalComposer,
     feedPrimaryActionOrder: normalizeFeedPrimaryActionOrder(candidate.feedPrimaryActionOrder),
     feedToolbarButtonIds: normalizeFeedToolbarButtonIds(candidate.feedToolbarButtonIds),
     browsingHistoryLimit: isBrowsingHistoryLimit(candidate.browsingHistoryLimit)
@@ -1275,6 +1308,8 @@ function normalizeFlatAppSettings(value: unknown): FlatAppSettings {
       typeof candidate.homeGroupId === 'string' && candidate.homeGroupId.trim()
         ? candidate.homeGroupId
         : null,
+    homeGroupOrder: normalizeHomeGroupKeyList(candidate.homeGroupOrder),
+    homeHiddenGroups: normalizeHomeGroupKeyList(candidate.homeHiddenGroups),
     customThemeLightCss:
       typeof candidate.customThemeLightCss === 'string'
         ? candidate.customThemeLightCss
@@ -1375,6 +1410,7 @@ export function normalizeAppSettings(value: unknown): AppSettings {
       commentCardCollapseRepliesByDefault: flat.commentCardCollapseRepliesByDefault,
       hotSearchType: flat.hotSearchType,
       feedInteractionMode: flat.feedInteractionMode,
+      detailOriginalComposer: flat.detailOriginalComposer,
       feedPrimaryActionOrder: flat.feedPrimaryActionOrder,
       feedToolbarButtonIds: flat.feedToolbarButtonIds,
       browsingHistoryLimit: flat.browsingHistoryLimit,
@@ -1390,6 +1426,8 @@ export function normalizeAppSettings(value: unknown): AppSettings {
       firstLoadRedirect: flat.firstLoadRedirect,
       homeTab: flat.homeTab,
       homeGroupId: flat.homeGroupId,
+      homeGroupOrder: flat.homeGroupOrder,
+      homeHiddenGroups: flat.homeHiddenGroups,
     },
     features: { xbTopicPage: flat.xbTopicPage, ratingEnabled: flat.ratingEnabled },
     media: {

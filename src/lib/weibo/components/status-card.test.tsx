@@ -15,6 +15,11 @@ import { destroyFavorite, loadStatusLongText, setStatusLike } from '@/lib/weibo/
 import type { FeedItem } from '@/lib/weibo/models/feed'
 
 const loadStatusLongTextMock = vi.hoisted(() => vi.fn())
+const loadStatusLikersMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@/lib/weibo/data/io/likers', () => ({
+  loadStatusLikers: loadStatusLikersMock,
+}))
 
 vi.mock('@/lib/weibo/data/weibo-data', async () => {
   const actual = await vi.importActual<typeof import('@/lib/weibo/data/weibo-data')>(
@@ -260,6 +265,9 @@ describe('StatusCard module', () => {
   })
 
   it('adapts detail presentation without exposing a surface prop', () => {
+    getAppSettingsStore().setState({
+      feed: { ...getAppSettingsStore().getState().feed, detailOriginalComposer: false },
+    })
     const host = { openStatus: vi.fn(), composeStatus: vi.fn() }
     renderCard(createStatus('detail'), host, true)
 
@@ -269,5 +277,77 @@ describe('StatusCard module', () => {
       expect.objectContaining({ id: 'detail' }),
       'comment',
     )
+  })
+
+  it('keeps one bottom composer and switches between commenting and reposting', () => {
+    const host = { openStatus: vi.fn(), composeStatus: vi.fn() }
+    renderCard(createStatus('detail'), host, true)
+
+    expect(screen.getAllByTestId('detail-original-composer')).toHaveLength(1)
+    const comment = screen.getByRole('textbox', { name: '评论内容' })
+    expect(comment).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '回复微博，2 条评论' }))
+    expect(screen.getByRole('textbox', { name: '评论内容' })).toHaveFocus()
+
+    fireEvent.click(screen.getByRole('button', { name: '转发微博，3 次转发' }))
+    expect(screen.getByRole('textbox', { name: '转发内容' })).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: '评论内容' })).not.toBeInTheDocument()
+    expect(host.composeStatus).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: '回复微博，2 条评论' }))
+    expect(screen.getByRole('textbox', { name: '评论内容' })).toBeInTheDocument()
+  })
+
+  it('opens the list of users who liked a detail status from its like count', async () => {
+    loadStatusLikersMock.mockResolvedValue({
+      items: [{ id: 'u-9', name: '点赞的小明', avatarUrl: null, verified: false }],
+      total: 2,
+      page: 1,
+      hasMore: false,
+    })
+    renderCard(
+      createStatus('detail', { stats: { likes: 2, comments: 2, reposts: 3 } }),
+      undefined,
+      true,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: '查看 2 位点赞用户' }))
+
+    expect(await screen.findByText('点赞的小明')).toBeInTheDocument()
+    expect(loadStatusLikersMock).toHaveBeenCalledWith('detail', 1)
+    expect(screen.getByText(/共 2 人觉得很赞/)).toBeInTheDocument()
+  })
+
+  it('shows reading reach only on the author’s own status when the API provides it', () => {
+    const nav = document.createElement('div')
+    nav.className = 'woo-box-flex woo-tab-nav woo-tab-nav'
+    for (let index = 0; index < 5; index += 1) {
+      const anchor = document.createElement('a')
+      anchor.href = index === 4 ? '/u/888888' : `/u/10${index}`
+      nav.appendChild(anchor)
+    }
+    document.body.appendChild(nav)
+    try {
+      renderCard(
+        createStatus('mine', {
+          author: { id: '888888', name: 'Me', avatarUrl: null },
+          stats: { likes: 1, comments: 2, reposts: 3, reads: 12800 },
+        }),
+        undefined,
+        true,
+      )
+      expect(screen.getByTestId('status-reads-count')).toHaveTextContent('阅读（流量）')
+      expect(screen.getByTestId('status-reads-count')).toHaveTextContent('1.3万')
+
+      cleanup()
+      renderCard(
+        createStatus('other', { stats: { likes: 1, comments: 2, reposts: 3, reads: 12800 } }),
+        undefined,
+        true,
+      )
+      expect(screen.queryByTestId('status-reads-count')).not.toBeInTheDocument()
+    } finally {
+      nav.remove()
+    }
   })
 })

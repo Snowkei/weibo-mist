@@ -355,7 +355,13 @@ const SETTING_GROUPS = {
     'imageGenTheme',
     'imageGenCardStyle',
   ]),
-  home: new Set(['firstLoadRedirect', 'homeTab', 'homeGroupId']),
+  home: new Set([
+    'firstLoadRedirect',
+    'homeTab',
+    'homeGroupId',
+    'homeGroupOrder',
+    'homeHiddenGroups',
+  ]),
   features: new Set(['xbTopicPage', 'ratingEnabled']),
   media: new Set([
     'rememberPlaybackRate',

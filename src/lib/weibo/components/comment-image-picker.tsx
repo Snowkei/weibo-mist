@@ -1,4 +1,4 @@
-import { ImagePlus, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useRef, type ChangeEvent } from 'react'
 import { toast } from 'sonner'
 
@@ -44,7 +44,7 @@ export function CommentImagePicker({
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-2">
+    <div className={compact ? 'flex min-w-0 flex-col gap-1.5' : 'flex min-w-0 flex-col gap-2'}>
       <input
         ref={inputRef}
         type="file"
@@ -57,15 +57,19 @@ export function CommentImagePicker({
       <div className="flex flex-wrap items-center gap-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="outline"
           size="sm"
-          className="text-muted-foreground hover:text-foreground h-7 gap-1.5 rounded-full px-2.5 text-xs"
+          className="text-foreground hover:bg-foreground hover:text-background h-8 gap-1.5 rounded-full px-3.5 text-xs font-medium transition-colors"
           disabled={disabled || images.length >= 9}
           aria-label="添加图片"
           onClick={() => inputRef.current?.click()}
         >
-          <ImagePlus className="size-4" />
-          <span>{compact ? '图片' : images.length > 0 ? `${images.length}/9` : '添加图片'}</span>
+          <span>添加图片</span>
+          {images.length > 0 ? (
+            <span className="text-muted-foreground text-[11px] tabular-nums">
+              {images.length}/9
+            </span>
+          ) : null}
         </Button>
       </div>
       {images.length > 0 ? (
@@ -73,7 +77,7 @@ export function CommentImagePicker({
           {images.map((image, index) => (
             <div
               key={image.previewUrl}
-              className="group relative size-16 overflow-hidden rounded-lg border"
+              className="group relative size-20 overflow-hidden rounded-xl border shadow-sm"
             >
               <img
                 src={image.previewUrl}

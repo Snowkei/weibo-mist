@@ -18,9 +18,9 @@ This is an independent redesign based on [nnecec/xb](https://github.com/nnecec/x
 
 ## What is different
 
-- **X-style information architecture** — three columns, four direct timeline tabs in the sticky header, custom follow groups behind one compact switcher, resizable columns and an extensible multi-column workspace.
+- **X-style information architecture** — three columns, timeline tabs directly in the left rail, resizable columns and an extensible multi-column workspace.
 - **Apple-inspired surfaces** — porcelain light mode (`#f5f5f7` background, white cards) and warm graphite dark mode (`#0c0c0f`), system fonts, translucent blurred toolbars and 24px rounded discovery cards. The default Mist preset accents focus and active states with `#0071e3`; every other backdrop brings its own complete accent palette.
-- **Built for real accounts** — dozens of Weibo follow groups no longer flood the header. All four default timelines still switch in one click; custom groups open from the dropdown.
+- **Built for real accounts** — built-in timelines and Weibo follow groups are vertical tabs in the left rail. Use the sliders next to the section title to reorder, hide/show or create a follow group; the column-manager entry stays hidden for now.
 - **Everything still works** — official login and captcha flow, recommendations, following, special-follow, friends circle, custom groups, likes, reposts, comments, composing posts, videos, music, polls, articles, super topics, search, long posts, full-size media viewing, personal pages, multiple columns, browsing history, media download, share-as-image, custom fonts/themes and reduced-motion support.
 
 ## Personalization & newer details
@@ -32,6 +32,10 @@ This is an independent redesign based on [nnecec/xb](https://github.com/nnecec/x
 - **Motion with restraint**: ambient light drifts slowly, the first feed cards settle in on a 42ms stagger, discovery cards lift 2px on hover, and navigation and unread badges give a quiet spring response. All of it yields to the system Reduce Motion setting, and custom photo backdrops stay still.
 - **Polished details**: trend entries show their heat values, a back-to-top button appears at the lower right of the feed, and every bottom-left rail control is clickable across its full text-and-icon row.
 - **Optional glass buttons**: a toggle in Appearance adds translucent iOS 27-inspired highlights and soft elevation; settings draw on categories from jiuyang5354/bilibili-margin.
+- **Contextual composing** — topic pages and search results now share a floating bottom-right compose action pre-filled with the current `#topic#`; advanced-search results include the same action inside the dialog.
+- **Your own reach & likers** — your own posts show a reading-reach metric when Weibo returns `reads_count`; clicking a detail like count opens the list of users who liked it.
+- **One original detail composer** — the Operations setting controls the original inline detail flow: one bottom input for commenting and reposting, with a single click switching its purpose. Image attachments use a clear text button with real previews instead of an icon-only trigger.
+- **Backup & restore** — the Backup & restore settings module exports all local settings as a versioned JSON file and restores them atomically after validation. Backups can contain API keys, so keep them private.
 
 ## Install
 

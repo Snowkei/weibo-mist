@@ -16,7 +16,6 @@ import {
 import { useAppSettings } from '@/lib/app-settings-store'
 import { useImmersiveHeaderClassName } from '@/lib/weibo/app/immersive-header'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
-import { CommentBox } from '@/lib/weibo/components/comment-box'
 import { CommentList } from '@/lib/weibo/components/comment-list'
 import { PageErrorState, PageLoadingState } from '@/lib/weibo/components/page-state'
 import { DetailStatusCard } from '@/lib/weibo/components/status-card'
@@ -38,14 +37,10 @@ import {
 function StatusCommentsSection({
   statusId,
   authorId,
-  authorName,
-  statusText,
   commentsCount,
 }: {
   statusId: string
   authorId: string
-  authorName: string
-  statusText: string
   commentsCount: number
 }) {
   const [filter, setFilter] = useState<string | undefined>(undefined)
@@ -104,18 +99,6 @@ function StatusCommentsSection({
       </div>
 
       <div className="flex flex-col gap-4 p-4">
-        <CommentBox
-          target={{
-            kind: 'status',
-            mode: 'comment',
-            statusId,
-            targetCommentId: null,
-            authorName,
-            excerpt: statusText.trim().slice(0, 80),
-          }}
-          placeholder="写下你的评论"
-        />
-
         <div className="pt-4">
           {commentsQuery.isLoading ? <PageLoadingState label="正在加载评论…" /> : null}
           {!commentsQuery.isLoading && errorMessage ? (
@@ -327,8 +310,6 @@ export function StatusDetailPage() {
             <StatusCommentsSection
               statusId={detail.status.id}
               authorId={authorId}
-              authorName={detail.status.author.name}
-              statusText={detail.status.text}
               commentsCount={detail.status.stats.comments}
             />
           ) : null}

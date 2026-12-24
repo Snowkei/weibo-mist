@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { Bookmark } from 'lucide-react'
+import { Bookmark, Eye } from 'lucide-react'
 import {
   createContext,
   useCallback,
@@ -35,6 +35,7 @@ import { FeedCardMoreMenu } from '@/lib/weibo/components/feed-card-more-menu'
 import { FeedCommentsExpanded } from '@/lib/weibo/components/feed-comments-expanded'
 import { useGenImageDialog } from '@/lib/weibo/components/gen-image-dialog-context'
 import { RatingSummaryBadge } from '@/lib/weibo/components/rating-panel'
+import { StatusLikersDialog } from '@/lib/weibo/components/status-likers-dialog'
 import { useFeedCardMediaDownload } from '@/lib/weibo/components/use-feed-card-media-download'
 import {
   cancelStatusLike,
@@ -58,6 +59,7 @@ import {
   refreshStatusLikeLists,
   restoreStatusCacheMutation,
 } from '@/lib/weibo/queries/status-cache'
+import { formatWeiboCount } from '@/lib/weibo/utils/format-weibo-count'
 
 import { FeedActions } from './feed-card/feed-card-actions'
 import { StatusCardAuthor } from './feed-card/feed-card-author'
@@ -399,7 +401,17 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
     browsingHistoryStore.getState().addEntry(resolvedItem)
   }, [resolvedItem])
   const uid = getCurrentUserUid()
-  const showOwnerMenu = uid !== null && uid === resolvedItem.author.id
+  const isOwner = uid !== null && uid === resolvedItem.author.id
+  const showOwnerMenu = isOwner
+  const detailOriginalComposer = useAppSettings((state) => state.feed.detailOriginalComposer)
+  const originalDetailComposer =
+    role === 'root' &&
+    surface === 'detail' &&
+    detailOriginalComposer &&
+    Boolean(resolvedItem.author.id)
+  const [originalComposerMode, setOriginalComposerMode] = useState<'comment' | 'repost'>('comment')
+  const [originalComposerFocusKey, setOriginalComposerFocusKey] = useState(0)
+  const [likersOpen, setLikersOpen] = useState(false)
 
   const handleCardMouseDown = (event: MouseEvent<HTMLElement>) => {
     if (event.button !== 0) {
@@ -525,24 +537,34 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
 
   const handleRepostClick = useCallback(
     (target: FeedItem) => {
+      if (originalDetailComposer) {
+        setOriginalComposerMode('repost')
+        setOriginalComposerFocusKey((value) => value + 1)
+        return
+      }
       if (role === 'root' && surface === 'timeline' && feedInteractionMode === 'weibo') {
         setRepostExpanded((prev) => !prev)
         return
       }
       host.composeStatus(target, 'repost')
     },
-    [feedInteractionMode, host, role, surface],
+    [feedInteractionMode, host, originalDetailComposer, role, surface],
   )
 
   const handleCommentClick = useCallback(
     (target: FeedItem) => {
+      if (originalDetailComposer) {
+        setOriginalComposerMode('comment')
+        setOriginalComposerFocusKey((value) => value + 1)
+        return
+      }
       if (role === 'quoted' && feedInteractionMode === 'weibo') {
         host.openStatus(target)
         return
       }
       host.composeStatus(target, 'comment')
     },
-    [feedInteractionMode, host, role],
+    [feedInteractionMode, host, originalDetailComposer, role],
   )
 
   const handleCopyLink = useCallback((target: FeedItem) => {
@@ -731,9 +753,24 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
               onGenImage={() => openGenImage(resolvedItem)}
               onDownload={() => void handleDownload()}
               downloadPending={downloadLoading}
+              onLikeCountClick={surface === 'detail' ? () => setLikersOpen(true) : undefined}
               showInteractionCounts={showInteractionCounts}
             />
           </CardFooter>
+        ) : null}
+        {isOwner &&
+        typeof resolvedItem.stats.reads === 'number' &&
+        Number.isFinite(resolvedItem.stats.reads) ? (
+          <div
+            className="text-muted-foreground/85 flex items-center gap-1.5 px-4 text-xs tabular-nums"
+            data-testid="status-reads-count"
+          >
+            <Eye aria-hidden="true" className="size-3.5" />
+            <span>阅读（流量）</span>
+            <span className="text-foreground font-medium">
+              {formatWeiboCount(resolvedItem.stats.reads)}
+            </span>
+          </div>
         ) : null}
         {commentsExpanded && canExpandInlineComments ? (
           <FeedCommentsExpanded
@@ -758,6 +795,33 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
             />
           </div>
         ) : null}
+        {originalDetailComposer ? (
+          <div
+            className="border-border/60 bg-background/55 flex flex-col gap-2 border-t px-4 pt-3 pb-1"
+            data-testid="detail-original-composer"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="text-muted-foreground flex items-center justify-between text-xs">
+              <span>{originalComposerMode === 'repost' ? '转发这条微博' : '评论这条微博'}</span>
+              <span>点击下方「转发」「评论」可切换输入框用途</span>
+            </div>
+            <CommentBox
+              target={composeTargetFromFeedItem(resolvedItem, originalComposerMode)}
+              placeholder={
+                originalComposerMode === 'repost'
+                  ? '转发微博，补充你的想法'
+                  : '写评论，需要时直接点「转发」也可以'
+              }
+              focusKey={originalComposerFocusKey}
+            />
+          </div>
+        ) : null}
+        <StatusLikersDialog
+          open={likersOpen}
+          onOpenChange={setLikersOpen}
+          statusId={resolvedItem.id}
+          likeCount={resolvedItem.stats.likes}
+        />
         {downloadDialog}
       </Card>
     </div>

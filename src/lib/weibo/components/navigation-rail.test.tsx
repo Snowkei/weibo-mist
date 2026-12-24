@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APP_SETTINGS_STORAGE_KEY } from '@/lib/app-settings'
 import { getAppSettingsStore, resetAppSettingsStoreForTest } from '@/lib/app-settings-store'
 import { NavigationRail } from '@/lib/weibo/components/navigation-rail'
+import { followGroupsQueryOptions } from '@/lib/weibo/data/weibo-data'
 
 const getCurrentUserUidMock = vi.fn<() => string | null>()
 const checkUnreadNotificationsMock = vi.fn()
@@ -82,15 +83,27 @@ describe('NavigationRail', () => {
     viewingProfileUserId = null,
     rewriteEnabled = false,
     onRewriteEnabledChange = vi.fn(),
+    onHomeTabChange,
+    onFollowGroupChange,
+    groups = [],
   }: {
     pageKind?: 'home' | 'profile' | 'status' | 'unsupported'
     viewingProfileUserId?: string | null
     rewriteEnabled?: boolean
     onRewriteEnabledChange?: (enabled: boolean) => void
+    onHomeTabChange?: (tab: 'for-you' | 'following' | 'special-follow' | 'friend-circle') => void
+    onFollowGroupChange?: (gid: string | null) => void
+    groups?: Array<{ gid: string; title: string }>
   } = {}) {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
+    if (onHomeTabChange || onFollowGroupChange) {
+      queryClient.setQueryData(followGroupsQueryOptions.queryKey, {
+        groups,
+        defaultGroups: { specialFollow: null, friendCircle: null },
+      })
+    }
 
     const rendered = render(
       <QueryClientProvider client={queryClient}>
@@ -104,6 +117,8 @@ describe('NavigationRail', () => {
             onThemeChange={vi.fn()}
             onSettingsOpen={vi.fn()}
             onComposeOpen={vi.fn()}
+            onHomeTabChange={onHomeTabChange}
+            onFollowGroupChange={onFollowGroupChange}
             onSidebarCollapsedChange={vi.fn()}
           />
         </MemoryRouter>
@@ -133,6 +148,45 @@ describe('NavigationRail', () => {
     expect(screen.getByRole('link', { name: '主页' })).toHaveAttribute('href', '/')
     expect(screen.getByRole('link', { name: '探索' })).toHaveAttribute('href', '/hot/weibo/102803')
     expect(screen.getByRole('link', { name: '收藏' })).toHaveAttribute('href', '/u/page/fav/1001')
+  })
+
+  it('switches built-in timelines and custom groups from the left tab list and opens its editor', async () => {
+    mockMatchMedia(true)
+    const user = userEvent.setup()
+    const onHomeTabChange = vi.fn()
+    const onFollowGroupChange = vi.fn()
+    renderNavigationRail({
+      onHomeTabChange,
+      onFollowGroupChange,
+      groups: [{ gid: 'g-1', title: '摄影' }],
+    })
+
+    const forYou = screen.getByRole('tab', { name: '为你推荐' })
+    expect(forYou).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: '摄影' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '列管理' })).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('tab', { name: '正在关注' }))
+    expect(onHomeTabChange).toHaveBeenCalledWith('following')
+    await user.click(screen.getByRole('tab', { name: '摄影' }))
+    expect(onFollowGroupChange).toHaveBeenCalledWith('g-1')
+    await user.click(screen.getByRole('button', { name: '自定义分组' }))
+    expect(screen.getByRole('dialog', { name: '自定义分组' })).toBeInTheDocument()
+  })
+
+  it('keeps custom group tabs operable on the collapsed icon rail', async () => {
+    mockMatchMedia(false)
+    const user = userEvent.setup()
+    const onFollowGroupChange = vi.fn()
+    renderNavigationRail({
+      onHomeTabChange: vi.fn(),
+      onFollowGroupChange,
+      groups: [{ gid: 'g-2', title: 'AI' }],
+    })
+
+    expect(screen.getByRole('tab', { name: 'AI' })).toBeInTheDocument()
+    await user.click(screen.getByRole('tab', { name: 'AI' }))
+    expect(onFollowGroupChange).toHaveBeenCalledWith('g-2')
   })
 
   it('routes the single notifications entry to the unified inbox with four tabs', () => {

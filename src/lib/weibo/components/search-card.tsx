@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { Search, SlidersHorizontal, X } from 'lucide-react'
+import { Pencil, Search, SlidersHorizontal, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -17,6 +17,8 @@ import {
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { useAppSettings } from '@/lib/app-settings-store'
+import { useOptionalAppShellContext } from '@/lib/weibo/app/app-shell-context'
+import { cleanTopicName } from '@/lib/weibo/components/topic-compose-button'
 import { searchQueryOptions } from '@/lib/weibo/data/weibo-data'
 import type { SearchHotQueryItem, SearchUserItem } from '@/lib/weibo/data/weibo-data'
 
@@ -233,6 +235,8 @@ function SearchColumnCard({
   const setActiveQuery = onActiveQueryChange ?? setLocalActiveQuery
   const inputRef = useRef<HTMLInputElement>(null)
   const searchQuery = useQuery(searchQueryOptions(activeQuery))
+  const shell = useOptionalAppShellContext()
+  const contextualTopic = cleanTopicName(activeQuery)
 
   const handleSearch = () => {
     const nextQuery = query.trim()
@@ -245,7 +249,7 @@ function SearchColumnCard({
   }
 
   return (
-    <div className={cn('flex min-h-full flex-col', className)}>
+    <div className={cn('relative flex min-h-full flex-col', className)}>
       <form
         className="bg-background/95 sticky top-16 z-20 border-b px-3 py-3 supports-backdrop-filter:backdrop-blur"
         onSubmit={(event) => {
@@ -309,6 +313,19 @@ function SearchColumnCard({
         isLoading={searchQuery.isLoading}
         isError={searchQuery.isError}
       />
+      {activeQuery && contextualTopic ? (
+        <button
+          type="button"
+          data-glass-control="true"
+          data-testid="search-column-topic-compose"
+          aria-label={`带上话题 #${contextualTopic}# 发微博`}
+          title={`带 #${contextualTopic}# 发微博`}
+          onClick={() => shell?.openComposeDraft?.(`#${contextualTopic}# `)}
+          className="mist-topic-compose bg-foreground text-background sticky bottom-4 z-20 mr-4 ml-auto grid size-11 place-items-center rounded-full shadow-[0_10px_30px_rgba(0,0,0,.24)] transition-transform duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none"
+        >
+          <Pencil className="size-4" strokeWidth={2} aria-hidden="true" />
+        </button>
+      ) : null}
       <AdvancedSearchDialog
         open={advancedOpen}
         onOpenChange={setAdvancedOpen}

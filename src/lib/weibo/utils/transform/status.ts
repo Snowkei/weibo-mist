@@ -109,6 +109,9 @@ export function toFeedItem(status: WeiboStatus, includeRetweeted = true): FeedIt
   const topicEntities = toTopicEntities(status)
   const emoticons = extractEmoticonsFromHtml(status.text)
   const markdownText = getStatusMarkdownText(status)
+  const rawReads = status.reads_count ?? status.readsCount
+  const reads =
+    rawReads === undefined || rawReads === null || rawReads === '' ? undefined : Number(rawReads)
 
   return {
     id: getStatusId(status),
@@ -127,6 +130,7 @@ export function toFeedItem(status: WeiboStatus, includeRetweeted = true): FeedIt
       likes: Number(status.attitudes_count ?? 0),
       comments: Number(status.comments_count ?? 0),
       reposts: Number(status.reposts_count ?? 0),
+      ...(Number.isFinite(reads) ? { reads } : {}),
     },
     images: mediaBelongsToRetweeted ? [] : toImages(status),
     ...(hasImageEntities ? { imageEntities } : {}),

@@ -10,6 +10,8 @@ interface FeedStats {
   likes: number
   comments: number
   reposts: number
+  /** 阅读量（流量）。微博只在作者可见或部分详情端点下发。 */
+  reads?: number
 }
 
 export interface FeedImage {

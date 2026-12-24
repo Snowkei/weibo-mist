@@ -1,6 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { APP_SETTINGS_STORAGE_KEY, DEFAULT_APP_SETTINGS } from '@/lib/app-settings'
+import {
+  APP_SETTINGS_STORAGE_KEY,
+  DEFAULT_APP_SETTINGS,
+  normalizeAppSettings,
+} from '@/lib/app-settings'
 import { bindAppSettingsStorageSync, createAppSettingsStore } from '@/lib/app-settings-store'
 import { CUSTOM_THEME_PRESETS } from '@/lib/custom-theme'
 
@@ -244,6 +248,23 @@ describe('app-settings-store', () => {
       ...DEFAULT_APP_SETTINGS,
       appearance: { ...DEFAULT_APP_SETTINGS.appearance, uiFontSize: 20, theme: 'dark' },
     })
+  })
+
+  it('replaces the full snapshot atomically while keeping store actions available', async () => {
+    const storage = createStorageArea()
+    const store = createAppSettingsStore(storage)
+    const restored = normalizeAppSettings({
+      ...DEFAULT_APP_SETTINGS,
+      appearance: { ...DEFAULT_APP_SETTINGS.appearance, theme: 'dark' },
+      home: { ...DEFAULT_APP_SETTINGS.home, homeHiddenGroups: ['tab:following'] },
+    })
+
+    await store.getState().replaceSettings(restored)
+
+    expect(store.getState().appearance.theme).toBe('dark')
+    expect(store.getState().home.homeHiddenGroups).toEqual(['tab:following'])
+    expect(storage.read()).toEqual(restored)
+    expect(typeof store.getState().updateSettings).toBe('function')
   })
 
   it('syncs external local storage changes and removes the listener', () => {

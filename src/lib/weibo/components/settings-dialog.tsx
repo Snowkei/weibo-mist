@@ -1,4 +1,5 @@
 import {
+  ArchiveRestore,
   Filter,
   Image,
   Info,
@@ -45,6 +46,7 @@ import { CUSTOM_THEME_PRESETS } from '@/lib/custom-theme'
 import { isRemoteFont, loadFont, type RemoteFontFamily } from '@/lib/font-loader'
 import { browsingHistoryStore } from '@/lib/weibo/hooks/use-browsing-history'
 
+import { SettingsBackupSection } from './settings-backup-section'
 import { SettingsContentFilterSection } from './settings-content-filter-section'
 import { SettingsCardsSection, SettingsFeedSection } from './settings-content-section'
 import {
@@ -73,6 +75,7 @@ const SETTINGS_MODULES = [
   { id: 'cards', label: '卡片', icon: PanelsTopLeft },
   { id: 'media', label: '媒体', icon: Image },
   { id: 'actions', label: '操作', icon: ListOrdered },
+  { id: 'backup', label: '备份与恢复', icon: ArchiveRestore },
   { id: 'advanced', label: '高级', icon: Settings },
   { id: 'about', label: '关于', icon: Info },
 ] as const
@@ -452,6 +455,8 @@ export function SettingsDialog({ open, onOpenChange, forceMount = false }: Setti
               {activeModule === 'actions' ? (
                 <SettingsActionsSection updateSettings={trackedUpdateSettings} />
               ) : null}
+
+              {activeModule === 'backup' ? <SettingsBackupSection /> : null}
 
               {activeModule === 'advanced' ? (
                 <div className="flex flex-col">

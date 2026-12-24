@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 
-import type { AppTheme } from '@/lib/app-settings'
+import type { AppTheme, HomeTab } from '@/lib/app-settings'
 import { useAppSettings } from '@/lib/app-settings-store'
 export { useAppShellContext } from '@/lib/weibo/app/app-shell-context'
 import { resolveColumnWidthPx } from '@/lib/weibo/app/column-width'
@@ -109,6 +109,8 @@ interface ShellFrameProps {
   onThemeChange: (theme: AppTheme) => void
   onSettingsOpen: () => void
   onComposeOpen: () => void
+  onHomeTabChange?: (tab: HomeTab) => void
+  onFollowGroupChange?: (gid: string | null) => void
   onSidebarCollapsedChange?: (collapsed: boolean) => void
   auxiliaryColumns?: AuxiliaryColumn[]
   onColumnPickerOpen?: () => void
@@ -133,6 +135,8 @@ export function ShellFrame({
   onThemeChange,
   onSettingsOpen,
   onComposeOpen,
+  onHomeTabChange,
+  onFollowGroupChange,
   onSidebarCollapsedChange,
   auxiliaryColumns = [],
   onColumnPickerOpen,
@@ -171,6 +175,8 @@ export function ShellFrame({
       onThemeChange={onThemeChange}
       onSettingsOpen={onSettingsOpen}
       onComposeOpen={onComposeOpen}
+      onHomeTabChange={onHomeTabChange}
+      onFollowGroupChange={onFollowGroupChange}
       onColumnPickerOpen={onColumnPickerOpen}
       onPrimaryNavigate={() => onFocusAuxiliaryColumn?.(null)}
       onSidebarCollapsedChange={onSidebarCollapsedChange ?? (() => undefined)}

@@ -72,6 +72,7 @@ const MEDIA_SETTING_KEYS = [
 
 const ACTION_SETTING_KEYS = [
   'feedInteractionMode',
+  'detailOriginalComposer',
   'weiboCardShowInteractionCounts',
   'feedPrimaryActionOrder',
   'feedToolbarButtonIds',
@@ -319,6 +320,7 @@ export function SettingsActionsSection({
     useShallow((state) => ({
       feedToolbarButtonIds: state.feed.feedToolbarButtonIds,
       feedInteractionMode: state.feed.feedInteractionMode,
+      detailOriginalComposer: state.feed.detailOriginalComposer,
       weiboCardShowInteractionCounts: state.feed.weiboCardShowInteractionCounts,
       feedPrimaryActionOrder: state.feed.feedPrimaryActionOrder,
     })),
@@ -374,6 +376,21 @@ export function SettingsActionsSection({
           })}
         </RadioGroup>
       </StackedField>
+
+      <Field
+        label="详情原版操作逻辑"
+        description="在详情页底部固定一个输入框：点评论或转发都在这里快捷切换；关闭后沿用弹窗式互动。"
+      >
+        <Switch
+          aria-label="详情原版操作逻辑"
+          checked={settings.detailOriginalComposer}
+          onCheckedChange={(checked) =>
+            void updateSettings({
+              feed: { detailOriginalComposer: checked },
+            })
+          }
+        />
+      </Field>
 
       <Field label="显示互动数字" description="评论、转发和点赞按钮始终保留">
         <Switch

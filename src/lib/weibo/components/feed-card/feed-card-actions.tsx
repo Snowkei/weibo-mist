@@ -51,6 +51,8 @@ function FeedActionButton({
   ariaBusy,
   disabled,
   onClick,
+  onCountClick,
+  countClickLabel,
 }: {
   prominent?: boolean
   tint: string
@@ -66,8 +68,11 @@ function FeedActionButton({
   ariaBusy?: boolean
   disabled?: boolean
   onClick: (event: MouseEvent<HTMLButtonElement>) => void
+  /** When present the numeric count becomes its own button (never nest buttons). */
+  onCountClick?: () => void
+  countClickLabel?: string
 }) {
-  return (
+  const button = (
     <Button
       type="button"
       variant="ghost"
@@ -85,7 +90,7 @@ function FeedActionButton({
       onClick={onClick}
     >
       {icon}
-      {count !== undefined ? (
+      {count !== undefined && !onCountClick ? (
         <span
           aria-hidden="true"
           className={cn('tabular-nums transition-colors', iconTint, countClassName)}
@@ -94,6 +99,28 @@ function FeedActionButton({
         </span>
       ) : null}
     </Button>
+  )
+  if (!onCountClick || count === undefined) return button
+  return (
+    <div className="flex min-w-0 items-center justify-center">
+      {button}
+      <button
+        type="button"
+        aria-label={countClickLabel ?? '查看点赞用户'}
+        disabled={disabled || count <= 0}
+        className={cn(
+          '-ml-2 rounded-full px-1.5 py-1 text-xs tabular-nums transition-colors',
+          'hover:bg-rose-500/10 hover:text-rose-500 focus-visible:ring-2 focus-visible:ring-rose-400/60 focus-visible:outline-none disabled:pointer-events-none',
+          countClassName,
+        )}
+        onClick={(event) => {
+          event.stopPropagation()
+          onCountClick()
+        }}
+      >
+        {formatWeiboCount(count)}
+      </button>
+    </div>
   )
 }
 
@@ -106,6 +133,7 @@ export function FeedActions({
   commentsPanelId,
   onRepostClick,
   onLikeClick,
+  onLikeCountClick,
   likePending,
   feedInteractionMode,
   primaryActionOrder,
@@ -128,6 +156,8 @@ export function FeedActions({
   commentsPanelId?: string
   onRepostClick?: (item: FeedItem) => void
   onLikeClick?: (item: FeedItem) => void
+  /** Detail pages pass this to let the like count open the list of likers. */
+  onLikeCountClick?: (item: FeedItem) => void
   likePending?: boolean
   feedInteractionMode: FeedInteractionMode
   primaryActionOrder: FeedPrimaryActionId[]
@@ -232,6 +262,10 @@ export function FeedActions({
         count={showInteractionCounts ? item.stats.likes : undefined}
         countUnit="次点赞"
         countClassName={liked ? 'text-rose-500' : undefined}
+        onCountClick={
+          showInteractionCounts && onLikeCountClick ? () => onLikeCountClick(item) : undefined
+        }
+        countClickLabel={`查看 ${item.stats.likes.toLocaleString('zh-CN')} 位点赞用户`}
         onClick={(event) => {
           event.stopPropagation()
           onLikeClick?.(item)
