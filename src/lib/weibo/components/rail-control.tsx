@@ -30,6 +30,7 @@ export const RailControl = forwardRef<HTMLButtonElement, RailControlProps>(funct
       ref={ref}
       type="button"
       data-glass-control
+      data-collapsed={isCollapsed || undefined}
       aria-label={accessibleLabel}
       title={isCollapsed ? (tooltip ?? label) : undefined}
       className={cn(

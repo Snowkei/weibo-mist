@@ -28,6 +28,29 @@
   initial-value: #ffffff;
 }
 
+/* Mode colours are interpolated, so active pills, icon washes and focus rings
+   glide between presets instead of snapping to the next palette. */
+@property --mist-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0071e3;
+}
+@property --mist-accent-bright {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2997ff;
+}
+@property --mist-accent-soft {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0, 113, 227, 0.1);
+}
+@property --mist-accent-glow {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0, 113, 227, 0.24);
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -569,6 +592,11 @@
 .mist-workspace {
   color: var(--foreground);
   background-color: var(--background);
+  transition:
+    --mist-accent 300ms ease,
+    --mist-accent-bright 300ms ease,
+    --mist-accent-soft 300ms ease,
+    --mist-accent-glow 360ms ease;
 }
 
 .mist-workspace [data-primary-column] {
@@ -623,54 +651,77 @@
   position: relative;
   isolation: isolate;
   transition:
-    color 180ms ease,
-    background-color 180ms ease,
-    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+    color 200ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .mist-nav-item[aria-current='page'] {
   background-color: transparent !important;
 }
 .mist-nav-item:not([aria-current='page']):hover {
-  background-color: color-mix(in srgb, var(--foreground) 5%, transparent) !important;
+  background-color: color-mix(in srgb, var(--mist-accent) 6%, transparent) !important;
+}
+.mist-nav-item:not([aria-current='page']):hover .mist-nav-icon {
+  color: color-mix(in srgb, var(--mist-accent) 62%, var(--foreground));
 }
 .mist-nav-item:not(.mist-primary-action):active {
   transform: scale(0.975);
 }
 
 .mist-nav-active-pill {
-  border: 1px solid var(--mist-hairline-strong);
-  background: linear-gradient(
+  border: 1px solid color-mix(in srgb, var(--mist-accent) 24%, var(--mist-hairline-strong));
+  background-color: color-mix(in srgb, var(--mist-accent) 10%, var(--card));
+  background-image: linear-gradient(
     135deg,
-    color-mix(in srgb, var(--card) 96%, transparent),
-    color-mix(in srgb, var(--secondary) 86%, transparent)
+    rgba(255, 255, 255, 0.52) 0%,
+    rgba(255, 255, 255, 0) 58%
   );
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.24),
     0 1px 2px rgba(22, 30, 48, 0.05),
-    0 9px 20px -14px rgba(22, 30, 48, 0.32);
+    0 9px 22px -15px var(--mist-accent-glow);
+  transition:
+    background-color 280ms ease,
+    border-color 280ms ease,
+    box-shadow 300ms ease;
 }
 :is(.dark, :host(.dark)) .mist-nav-active-pill {
-  border-color: rgba(118, 172, 255, 0.2);
-  background: linear-gradient(135deg, rgba(77, 146, 255, 0.2) 0%, rgba(72, 112, 180, 0.065) 100%);
+  border-color: color-mix(in srgb, var(--mist-accent) 30%, transparent);
+  background-color: color-mix(in srgb, var(--mist-accent) 15%, var(--card));
+  background-image: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.075) 0%,
+    rgba(255, 255, 255, 0) 56%
+  );
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.1),
-    0 12px 24px -16px rgba(0, 76, 190, 0.64);
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    0 10px 26px -16px var(--mist-accent-glow);
 }
 
 .mist-nav-icon {
-  transition: color 200ms ease;
+  transition:
+    color 200ms ease,
+    filter 260ms ease;
 }
-.mist-nav-icon > svg {
-  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+.mist-nav-icon > svg,
+.mist-nav-icon > div > svg {
+  display: block;
+  transform-origin: 50% 50%;
+  transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .mist-nav-item[aria-current='page'] .mist-nav-icon {
   color: var(--mist-accent);
+  filter: drop-shadow(0 1px 5px var(--mist-accent-glow));
 }
-.mist-nav-item:hover .mist-nav-icon > svg {
-  transform: scale(1.07) rotate(-1.5deg);
+.mist-nav-item:hover .mist-nav-icon > svg,
+.mist-nav-item:hover .mist-nav-icon > div > svg {
+  transform: translateY(-0.5px) scale(1.06);
 }
-.mist-nav-item:active .mist-nav-icon > svg {
-  transform: scale(0.93);
+.mist-nav-item:active .mist-nav-icon > svg,
+.mist-nav-item:active .mist-nav-icon > div > svg {
+  transform: scale(0.92);
 }
 
 .mist-primary-action {
@@ -682,6 +733,10 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     0 1px 2px rgba(16, 24, 40, 0.16),
     0 12px 24px -14px rgba(16, 24, 40, 0.55);
+  transition:
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 260ms ease,
+    filter 200ms ease;
 }
 :is(.dark, :host(.dark)) .mist-primary-action {
   box-shadow:
@@ -715,24 +770,28 @@
   letter-spacing: 0.005em;
 }
 .mist-rail-control-label {
-  transition: color 180ms ease;
+  transition: color 200ms ease;
 }
 .mist-rail-control-icon {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
   transition:
-    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
-    background-color 180ms ease,
-    color 180ms ease;
+    transform 240ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 200ms ease,
+    color 200ms ease;
 }
 .mist-rail-control:hover {
   color: var(--foreground);
 }
 .mist-rail-control:hover .mist-rail-control-icon {
-  transform: translateY(-1px) scale(1.06);
-  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
-  color: var(--foreground);
+  transform: translateY(-0.5px) scale(1.03);
+  background-color: var(--mist-accent-soft);
+  color: var(--mist-accent);
 }
 .mist-rail-control:active .mist-rail-control-icon {
-  transform: scale(0.9);
+  transform: scale(0.93);
 }
 
 /* ── Unread badge: pinned to the bell, not drifting to the row edge ──── */
@@ -1635,5 +1694,220 @@
   }
   .mist-rail [data-slot='card'] {
     transition: none;
+  }
+}
+
+/* ─── Mist 3.3.1 · Rail finish: one optical box, one transition curve ──
+   Some legacy Weibo icons wrap their <svg> in a <div>. Size and animate the
+   glyph inside that wrapper too, so every rail item lands on the same grid. */
+.mist-nav-icon:not(.size-full) {
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  justify-content: flex-start;
+  padding-left: 1px;
+}
+.mist-nav-icon > div {
+  display: grid;
+  place-items: center;
+}
+.mist-nav-icon > svg,
+.mist-nav-icon > div > svg,
+.mist-nav-icon.size-full > svg,
+.mist-nav-icon.size-full > div > svg {
+  display: block;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  backface-visibility: hidden;
+}
+
+/* Bottom-left utilities: the glass capsule animates, the icon stays 16px. */
+.mist-rail-control {
+  height: 2.125rem;
+  gap: 0.25rem;
+  align-items: center;
+  padding: 0 4px 0 12px;
+  border: 1px solid transparent;
+  color: color-mix(in srgb, var(--foreground) 68%, transparent);
+  transition:
+    color 200ms ease,
+    border-color 220ms ease,
+    background-color 220ms ease,
+    box-shadow 260ms ease,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mist-rail-control[data-collapsed='true'] {
+  justify-content: center;
+  padding: 0;
+}
+.mist-rail-control-label {
+  color: color-mix(in srgb, var(--foreground) 64%, transparent);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+  transition: color 200ms ease;
+}
+.mist-rail-control:hover .mist-rail-control-label {
+  color: var(--foreground);
+}
+.mist-rail-control-icon {
+  width: 26px;
+  height: 26px;
+  color: color-mix(in srgb, var(--foreground) 70%, transparent);
+}
+.mist-rail-control-icon > svg,
+.mist-rail-control-icon > div > svg {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  backface-visibility: hidden;
+}
+.mist-rail-control:hover {
+  border-color: color-mix(in srgb, var(--mist-accent) 22%, transparent);
+  background-color: color-mix(in srgb, var(--mist-accent) 5%, transparent);
+}
+.mist-rail-control:hover .mist-rail-control-icon {
+  color: var(--mist-accent);
+  background-color: color-mix(in srgb, var(--mist-accent) 11%, transparent);
+}
+.mist-rail-control:active {
+  transform: scale(0.985);
+}
+.mist-rail-control:active .mist-rail-control-icon {
+  transform: scale(0.91);
+}
+
+/* Liquid glass stays a material, not a heavy grey cap: quieter sheen, accent
+   tint on hover, and interpolated border / shadow colour between presets. */
+.mist-workspace[data-glass-buttons='on'] .mist-rail-control {
+  border-color: color-mix(in srgb, var(--foreground) 11%, transparent);
+  background-color: transparent;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.54) 0%,
+    rgba(255, 255, 255, 0.17) 48%,
+    rgba(255, 255, 255, 0.035) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.055),
+    0 6px 16px -12px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(18px) saturate(170%);
+  -webkit-backdrop-filter: blur(18px) saturate(170%);
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-glass-buttons='on'] .mist-rail-control {
+  border-color: color-mix(in srgb, var(--foreground) 9%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.105) 0%,
+    rgba(255, 255, 255, 0.04) 48%,
+    rgba(255, 255, 255, 0.012) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.24),
+    0 8px 20px -14px rgba(0, 0, 0, 0.68);
+}
+.mist-workspace[data-glass-buttons='on'] .mist-rail-control:hover {
+  border-color: color-mix(in srgb, var(--mist-accent) 32%, var(--mist-hairline-strong));
+  background-color: color-mix(in srgb, var(--mist-accent) 9%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.66),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.045),
+    0 8px 20px -15px var(--mist-accent-glow);
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-glass-buttons='on'] .mist-rail-control:hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 9px 22px -15px var(--mist-accent-glow);
+}
+
+/* Unread count: a compact bead tucked over the bell's top-right arc. It no
+   longer covers the glyph, and the 99+ capsule clears the label by 5px. */
+.mist-unread-badge {
+  top: -9px;
+  right: -7px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  border-top-color: rgba(255, 255, 255, 0.6);
+  box-shadow:
+    0 0 0 2px var(--mist-badge-ring),
+    0 2px 6px -1px rgba(231, 35, 72, 0.48),
+    0 1px 1.5px rgba(104, 12, 34, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.54),
+    inset 0 -1px 0 rgba(110, 8, 36, 0.18);
+  font-size: 9.5px;
+  line-height: 1;
+  transition:
+    transform 200ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 220ms ease;
+}
+.mist-unread-badge[data-digits='1'] {
+  min-width: 16px;
+  padding-inline: 4px;
+  font-size: 10px;
+}
+.mist-unread-badge[data-digits='2'] {
+  padding-inline: 4px;
+  font-size: 9px;
+}
+.mist-unread-badge[data-digits='3'] {
+  padding-inline: 4px;
+  font-size: 9px;
+  letter-spacing: -0.04em;
+}
+.mist-nav-icon.size-full > .mist-unread-badge {
+  top: 3px;
+  right: 0;
+}
+.mist-nav-item:hover .mist-unread-badge {
+  transform: translateY(-0.5px) scale(1.04);
+}
+.mist-nav-item:active .mist-unread-badge {
+  transform: scale(0.94);
+}
+
+.mist-primary-action {
+  transition:
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 260ms ease,
+    filter 200ms ease;
+}
+.mist-primary-action:hover {
+  transform: translateY(-1px);
+}
+.mist-primary-action:active {
+  transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mist-workspace,
+  .mist-nav-active-pill,
+  .mist-nav-item,
+  .mist-nav-icon > svg,
+  .mist-nav-icon > div > svg,
+  .mist-rail-control,
+  .mist-rail-control-icon,
+  .mist-primary-action,
+  .mist-unread-badge {
+    transition: none !important;
+  }
+  .mist-nav-item:not(.mist-primary-action):active,
+  .mist-nav-item:hover .mist-nav-icon > svg,
+  .mist-nav-item:hover .mist-nav-icon > div > svg,
+  .mist-nav-item:active .mist-nav-icon > svg,
+  .mist-nav-item:active .mist-nav-icon > div > svg,
+  .mist-nav-item:hover .mist-unread-badge,
+  .mist-rail-control:hover .mist-rail-control-icon,
+  .mist-rail-control:active,
+  .mist-rail-control:active .mist-rail-control-icon,
+  .mist-primary-action:hover,
+  .mist-primary-action:active {
+    transform: none !important;
   }
 }

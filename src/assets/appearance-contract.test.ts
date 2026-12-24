@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const css = readFileSync(resolve(process.cwd(), 'src/assets/global.css'), 'utf8')
+const railFinish = css.slice(css.indexOf('Mist 3.3.1 · Rail finish'))
 
 describe('appearance mode contract', () => {
   it.each(['dawn', 'aurora', 'sunset', 'coast', 'blossom'])(
@@ -39,5 +40,62 @@ describe('appearance mode contract', () => {
     // Presets move accent tokens, never the coral unread bead.
     expect(css.match(/--mist-badge-start:/g)).toHaveLength(2)
     expect(css.match(/--mist-badge-end:/g)).toHaveLength(2)
+  })
+
+  it('interpolates mode colours and drives the active pill from the current accent', () => {
+    for (const property of [
+      '--mist-accent',
+      '--mist-accent-bright',
+      '--mist-accent-soft',
+      '--mist-accent-glow',
+    ]) {
+      expect(css).toContain(`@property ${property} {`)
+      expect(css).toMatch(new RegExp(`transition:[\\s\\S]{0,240}${property} [0-9]+ms ease`))
+    }
+    expect(css).toContain(
+      'border: 1px solid color-mix(in srgb, var(--mist-accent) 24%, var(--mist-hairline-strong));',
+    )
+    expect(css).toContain(
+      'background-color: color-mix(in srgb, var(--mist-accent) 10%, var(--card));',
+    )
+    expect(css).toContain('color-mix(in srgb, var(--mist-accent) 15%, var(--card))')
+    expect(css).not.toContain('rgba(118, 172, 255, 0.2)')
+    expect(css).not.toContain('rgba(77, 146, 255, 0.2)')
+  })
+
+  it('puts wrapped legacy glyphs into the same 24 / 20 rail box as direct icons', () => {
+    expect(railFinish).toMatch(
+      /\.mist-nav-icon:not\(\.size-full\) \{[\s\S]*?width: 24px;[\s\S]*?height: 24px;/,
+    )
+    expect(railFinish).toContain('.mist-nav-icon > div > svg')
+    expect(railFinish).toMatch(
+      /\.mist-nav-icon\.size-full > div > svg \{[\s\S]*?width: 20px;[\s\S]*?height: 20px;/,
+    )
+    expect(railFinish).toMatch(
+      /\.mist-rail-control-icon > div > svg \{[\s\S]*?width: 16px;[\s\S]*?height: 16px;/,
+    )
+  })
+
+  it('keeps the unread capsule clear of the bell and its label, including collapsed rail', () => {
+    expect(railFinish).toMatch(
+      /\.mist-unread-badge \{[\s\S]*?top: -9px;[\s\S]*?right: -7px;[\s\S]*?min-width: 16px;[\s\S]*?height: 16px;/,
+    )
+    expect(railFinish).toContain(".mist-unread-badge[data-digits='3']")
+    expect(railFinish).toMatch(
+      /\.mist-nav-icon\.size-full > \.mist-unread-badge \{\s*top: 3px;\s*right: 0;/,
+    )
+  })
+
+  it('gives glass rail controls a quieter sheen and accent feedback on hover', () => {
+    expect(railFinish).toContain(
+      ".mist-workspace[data-glass-buttons='on'] .mist-rail-control:hover",
+    )
+    expect(railFinish).toContain('rgba(255, 255, 255, 0.105)')
+    expect(railFinish).toContain(
+      'background-color: color-mix(in srgb, var(--mist-accent) 9%, transparent);',
+    )
+    expect(railFinish).toMatch(
+      /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.mist-rail-control,[\s\S]*?transition: none !important;/,
+    )
   })
 })
