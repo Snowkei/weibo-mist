@@ -244,8 +244,28 @@ describe('NavigationRail', () => {
     expect(rewriteLabel).toHaveClass('pointer-events-none')
     await user.click(rewriteLabel)
     expect(onRewriteEnabledChange).toHaveBeenCalledWith(true)
-    expect(screen.getByRole('complementary')).toHaveClass('overflow-y-auto')
+    expect(screen.getByRole('complementary')).toHaveClass('overflow-hidden')
     expect(screen.getByRole('complementary')).toHaveStyle({ width: '204px' })
+  })
+
+  it('keeps the timeline tabs in their own scroll area above the fixed controls', () => {
+    mockMatchMedia(true)
+    renderNavigationRail({
+      onHomeTabChange: vi.fn(),
+      onFollowGroupChange: vi.fn(),
+      groups: [{ gid: 'g-1', title: '摄影' }],
+    })
+
+    const rail = screen.getByRole('complementary')
+    const navigation = screen.getByRole('navigation', { name: '主导航' })
+    const tabList = screen.getByRole('tablist', { name: '首页时间线分组' })
+    const controls = screen.getByRole('group', { name: '界面控制' })
+
+    expect(rail).toHaveClass('min-h-0', 'overflow-hidden')
+    expect(navigation).toHaveClass('min-h-0', 'flex-1', 'overflow-hidden')
+    expect(tabList).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto')
+    expect(controls).toHaveClass('shrink-0')
+    expect(tabList.contains(controls)).toBe(false)
   })
 
   it('collects notification and DM unread badges on the unified inbox entry', async () => {

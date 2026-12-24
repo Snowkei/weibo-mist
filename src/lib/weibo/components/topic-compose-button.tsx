@@ -1,6 +1,5 @@
 import { Pencil } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect, useRef, useState } from 'react'
 
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 
@@ -17,24 +16,60 @@ export function TopicComposeButton({
   onCompose: (text: string) => void
 }) {
   const runtime = usePageRuntime()
+  const anchorRef = useRef<HTMLSpanElement>(null)
   const [column, setColumn] = useState<HTMLElement | null>(null)
   const [right, setRight] = useState(16)
   const cleanTopic = cleanTopicName(topic)
 
   useEffect(() => {
-    const scrollRoot = runtime.scrollRootRef.current
-    const found =
-      scrollRoot?.closest<HTMLElement>('[data-primary-column]') ??
-      document.querySelector<HTMLElement>('[data-primary-column]')
-    if (found) {
-      // 节点来自命令式布局，测量为外部系统，需要同步到 React 状态。
-      // oxlint-disable-next-line react/set-state-in-effect
-      setColumn(found)
-      return
+    let cancelled = false
+    let frame = 0
+    let observer: MutationObserver | null = null
+
+    // The primary column is created by the imperative workspace canvas. On a
+    // cold topic/search visit this page can commit before that node has been
+    // attached (and the scroll ref may still be null), so resolve it from our
+    // own anchor inside the same shadow root and keep watching until it exists.
+    // Looking at `document` here would miss WXT's shadow-root host entirely.
+    const scope = anchorRef.current?.getRootNode() as ParentNode | undefined
+    const locate = () => {
+      if (cancelled) return true
+      const found =
+        anchorRef.current?.closest<HTMLElement>('[data-primary-column]') ??
+        runtime.scrollRootRef.current?.closest<HTMLElement>('[data-primary-column]') ??
+        (typeof scope?.querySelector === 'function'
+          ? scope.querySelector<HTMLElement>('[data-primary-column]')
+          : null)
+      if (!found) return false
+      setColumn((previous) => (previous === found ? previous : found))
+      return true
     }
-    // Unit tests mount pages without the workspace canvas.
-    // oxlint-disable-next-line react/set-state-in-effect
-    setColumn(null)
+
+    if (!locate()) {
+      if (typeof MutationObserver !== 'undefined') {
+        observer = new MutationObserver(() => {
+          if (!locate()) return
+          observer?.disconnect()
+          observer = null
+          cancelAnimationFrame(frame)
+        })
+        observer.observe(scope instanceof Node ? scope : document.documentElement, {
+          childList: true,
+          subtree: true,
+        })
+      }
+      const retry = () => {
+        if (cancelled || locate()) return
+        frame = requestAnimationFrame(retry)
+      }
+      frame = requestAnimationFrame(retry)
+    }
+
+    return () => {
+      cancelled = true
+      cancelAnimationFrame(frame)
+      observer?.disconnect()
+    }
   }, [runtime.page, runtime.scrollRootRef])
 
   useEffect(() => {
@@ -62,21 +97,23 @@ export function TopicComposeButton({
     }
   }, [column])
 
-  if (!column || !cleanTopic) return null
-
-  return createPortal(
-    <button
-      type="button"
-      data-glass-control="true"
-      data-testid="topic-compose"
-      aria-label={`带上话题 #${cleanTopic}# 发微博`}
-      title={`带 #${cleanTopic}# 发微博`}
-      onClick={() => onCompose(`#${cleanTopic}# `)}
-      style={{ right, bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
-      className="mist-topic-compose fixed z-40 grid size-12 place-items-center rounded-full bg-[color:var(--foreground)] text-[color:var(--background)] shadow-[0_10px_30px_rgba(0,0,0,.24),inset_0_1px_0_rgba(255,255,255,.25)] transition-[transform,box-shadow,background-color] duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none"
-    >
-      <Pencil className="size-[18px]" strokeWidth={2} aria-hidden="true" />
-    </button>,
-    document.body,
+  return (
+    <>
+      <span ref={anchorRef} hidden aria-hidden="true" data-topic-compose-anchor />
+      {column && cleanTopic ? (
+        <button
+          type="button"
+          data-glass-control="true"
+          data-testid="topic-compose"
+          aria-label={`带上话题 #${cleanTopic}# 发微博`}
+          title={`带 #${cleanTopic}# 发微博`}
+          onClick={() => onCompose(`#${cleanTopic}# `)}
+          style={{ right, bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+          className="mist-topic-compose fixed z-40 grid size-12 place-items-center rounded-full bg-[color:var(--foreground)] text-[color:var(--background)] shadow-[0_10px_30px_rgba(0,0,0,.24),inset_0_1px_0_rgba(255,255,255,.25)] transition-[transform,box-shadow,background-color] duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none"
+        >
+          <Pencil className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+        </button>
+      ) : null}
+    </>
   )
 }

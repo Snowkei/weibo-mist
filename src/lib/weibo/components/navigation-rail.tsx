@@ -313,7 +313,7 @@ export function NavigationRail({
         animate={isXl && !shouldReduceMotion ? { width: isCollapsed ? 56 : 204 } : undefined}
         transition={{ duration: 0.24, ease: railEase }}
         className={cn(
-          'mist-nav-rail scrollbar-none flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto bg-card/70 py-3 backdrop-blur-2xl backdrop-saturate-150 md:py-4 xl:py-5',
+          'mist-nav-rail scrollbar-none flex h-full min-h-0 flex-col overflow-hidden bg-card/70 py-3 backdrop-blur-2xl backdrop-saturate-150 md:py-4 xl:py-5',
           isCollapsed && 'items-center',
           isXl ? 'px-3' : isCollapsed ? 'w-10 px-1 md:w-14' : 'w-[204px] px-3',
         )}
@@ -343,9 +343,12 @@ export function NavigationRail({
 
         <nav
           aria-label="主导航"
-          className={cn('flex min-h-0 flex-1 flex-col', isCollapsed && 'w-full items-center')}
+          className={cn(
+            'flex min-h-0 flex-1 flex-col overflow-hidden',
+            isCollapsed && 'w-full items-center',
+          )}
         >
-          <div className={cn('flex flex-col gap-1', isCollapsed && 'items-center')}>
+          <div className={cn('flex shrink-0 flex-col gap-1', isCollapsed && 'items-center')}>
             <NavButton
               label="主页"
               ariaLabel="主页"
@@ -459,7 +462,10 @@ export function NavigationRail({
           {hasHomeGroups ? (
             <section
               aria-label="首页时间线分组"
-              className={cn('border-border/55 mt-4 min-h-0 border-t pt-3', isCollapsed && 'w-full')}
+              className={cn(
+                'border-border/55 mt-4 flex min-h-0 flex-1 flex-col border-t pt-3',
+                isCollapsed && 'w-full',
+              )}
             >
               {!isCollapsed ? (
                 <div className="mb-1.5 flex h-6 items-center justify-between pr-0.5 pl-3">
@@ -481,7 +487,7 @@ export function NavigationRail({
                 role="tablist"
                 aria-label="首页时间线分组"
                 aria-orientation="vertical"
-                className="flex flex-col gap-0.5"
+                className="flex min-h-0 flex-1 scrollbar-none flex-col gap-0.5 overflow-y-auto overscroll-contain pr-0.5"
               >
                 {leftGroupTabs.map((group) => {
                   const isActive = activeGroupKey === group.key
@@ -545,7 +551,10 @@ export function NavigationRail({
           <div
             role="group"
             aria-label="界面控制"
-            className={cn('mt-auto shrink-0 pt-4', isCollapsed && 'flex w-full justify-center')}
+            className={cn(
+              'relative z-10 mt-auto shrink-0 pt-3',
+              isCollapsed && 'flex w-full justify-center',
+            )}
           >
             <div
               className={cn(

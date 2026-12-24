@@ -227,6 +227,12 @@ describe('m.weibo fetch allowlist', () => {
     }).not.toThrow()
   })
 
+  it('allows the paginated status likers endpoint', () => {
+    expect(() => {
+      assertAllowedMweiboFetchUrl('https://m.weibo.cn/api/attitudes/show?id=501&page=2')
+    }).not.toThrow()
+  })
+
   it('allows topic search URLs used by the topic delivery module', () => {
     expect(() => {
       assertAllowedMweiboFetchUrl(topicSearchUrl())

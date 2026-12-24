@@ -81,6 +81,7 @@ export function assertAllowedMweiboFetchUrl(url: string): void {
 
   const allowed =
     parsed.pathname === '/api/remind/unread' ||
+    parsed.pathname === '/api/attitudes/show' ||
     (parsed.pathname === '/api/container/getIndex' &&
       parsed.searchParams.get('page_type') === 'searchall')
 
