@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="1024" height="1024">
+  <defs>
+    <linearGradient id="mist-blue" x1="5" y1="3" x2="27" y2="30" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#72C2FF"/>
+      <stop offset="0.5" stop-color="#2F8AF5"/>
+      <stop offset="1" stop-color="#0A5FD1"/>
+    </linearGradient>
+    <radialGradient id="mist-light" cx="0.28" cy="0.12" r="0.78">
+      <stop stop-color="#FFFFFF" stop-opacity="0.34"/>
+      <stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect x="1" y="1" width="30" height="30" rx="8.8" fill="url(#mist-blue)"/>
+  <rect x="1" y="1" width="30" height="30" rx="8.8" fill="url(#mist-light)"/>
+  <rect x="1.25" y="1.25" width="29.5" height="29.5" rx="8.55" fill="none" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="0.5"/>
+  <path d="M7.6 12.4c3-2.7 5.9-2.7 8.9 0s5.9 2.7 8.9 0" fill="none" stroke="#FFFFFF" stroke-width="2.25" stroke-linecap="round"/>
+  <path d="M7.6 17.35c3-2.7 5.9-2.7 8.9 0s5.9 2.7 8.9 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.78" stroke-width="2.05" stroke-linecap="round"/>
+  <path d="M10.5 22.05c2.1-1.8 4.1-1.8 6.2 0" fill="none" stroke="#FFFFFF" stroke-opacity="0.55" stroke-width="1.8" stroke-linecap="round"/>
+</svg>

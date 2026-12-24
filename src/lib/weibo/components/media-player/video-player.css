@@ -1,0 +1,74 @@
+/* ============================================
+   Center Play Button
+   ============================================ */
+
+.video-center-play {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity 200ms ease-out;
+}
+
+.video-center-play__button {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  background: oklch(1 0 0 / 0.85);
+  backdrop-filter: blur(8px) saturate(1.5);
+  border: none;
+  cursor: pointer;
+  color: oklch(0 0 0);
+  box-shadow: 0 2px 8px oklch(0 0 0 / 0.3);
+  transition: scale 150ms ease-out;
+  opacity: 70%;
+}
+
+.video-center-play__button:hover {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .video-center-play__button:hover {
+    scale: 1.02;
+  }
+}
+
+.video-center-play__button:active {
+  scale: 0.96;
+}
+
+/* Hide center play button when video is playing (started and not paused) */
+.media-default-skin--video:has(.media-button--play[data-started]:not([data-paused]))
+  .video-center-play {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.media-default-skin--video .media-button--quality,
+.media-default-skin--video .media-button--playback-rate-trigger {
+  width: auto;
+  min-width: var(--media-control-size, 2.25rem);
+  padding-inline: 0.5rem;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.media-inline-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 2147483646 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  background: oklch(0 0 0) !important;
+}
