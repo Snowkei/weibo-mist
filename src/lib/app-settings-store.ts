@@ -56,6 +56,7 @@ export function createAppSettingsStore(
         feed: { ...latest.feed, ...normalizedPatch.feed },
         imageGen: { ...latest.imageGen, ...normalizedPatch.imageGen },
         home: { ...latest.home, ...normalizedPatch.home },
+        tabs: { ...latest.tabs, ...normalizedPatch.tabs },
         features: { ...latest.features, ...normalizedPatch.features },
         media: { ...latest.media, ...normalizedPatch.media },
         themes: { ...latest.themes, ...normalizedPatch.themes },

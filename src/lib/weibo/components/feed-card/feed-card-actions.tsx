@@ -102,15 +102,36 @@ function FeedActionButton({
   )
   if (!onCountClick || count === undefined) return button
   return (
-    <div className="flex min-w-0 items-center justify-center">
-      {button}
+    <div
+      data-glass-control=""
+      className={cn(
+        'group flex h-10 w-full min-w-0 items-center justify-center gap-0.5 rounded-full border border-transparent text-sm font-normal transition-[background-color,color,border-color,box-shadow] duration-100 ease-out',
+        tint,
+      )}
+    >
+      <button
+        type="button"
+        aria-label={`${ariaLabel}，${count.toLocaleString('zh-CN')} ${countUnit ?? ''}`.trim()}
+        aria-pressed={ariaPressed}
+        aria-busy={ariaBusy || undefined}
+        disabled={disabled}
+        className={cn(
+          'group inline-flex size-8 shrink-0 items-center justify-center rounded-full outline-none',
+          'transition-transform duration-100 ease-out active:not-disabled:scale-[0.92]',
+          'focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
+          iconTint,
+        )}
+        onClick={onClick}
+      >
+        {icon}
+      </button>
       <button
         type="button"
         aria-label={countClickLabel ?? '查看点赞用户'}
         disabled={disabled || count <= 0}
         className={cn(
-          '-ml-2 rounded-full px-1.5 py-1 text-xs tabular-nums transition-colors',
-          'hover:bg-rose-500/10 hover:text-rose-500 focus-visible:ring-2 focus-visible:ring-rose-400/60 focus-visible:outline-none disabled:pointer-events-none',
+          'inline-flex h-8 shrink-0 items-center justify-center rounded-full px-1.5 text-sm tabular-nums transition-colors',
+          'focus-visible:ring-2 focus-visible:ring-rose-400/60 focus-visible:outline-none disabled:pointer-events-none',
           countClassName,
         )}
         onClick={(event) => {

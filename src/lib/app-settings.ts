@@ -110,6 +110,10 @@ export function clampColumnWidth(width: number) {
 
 export type HomeTab = 'for-you' | 'following' | 'special-follow' | 'friend-circle'
 
+export const SAVED_LIST_TAB_IDS = ['favorites', 'liked'] as const
+
+export type SavedListTabId = (typeof SAVED_LIST_TAB_IDS)[number]
+
 export type CustomThemePreset =
   | 'default'
   | 'vercel'
@@ -278,6 +282,10 @@ export interface FlatAppSettings {
   homeHiddenGroups: string[]
   /** 手动固定到首页顶部并参与排序的自定义关注分组（`group:<gid>`）。 */
   homePinnedGroups: string[]
+  /** 探索页顶部标签顺序，元素为微博返回的探索分组 gid。 */
+  exploreGroupOrder: string[]
+  /** 我的收藏 / 我的赞两个标签的顺序。 */
+  savedListOrder: SavedListTabId[]
   customThemeLightCss: string
   customThemeDarkCss: string
   selectedThemeType: SelectedThemeType
@@ -376,6 +384,11 @@ export interface HomeSettings extends Pick<
   | 'homePinnedGroups'
 > {}
 
+export interface TabOrderSettings {
+  exploreGroupOrder: string[]
+  savedListOrder: SavedListTabId[]
+}
+
 export interface FeatureSettings extends Pick<FlatAppSettings, 'xbTopicPage' | 'ratingEnabled'> {}
 
 export interface MediaSettings extends Pick<
@@ -398,6 +411,7 @@ export interface AppSettings {
   feed: FeedSettings
   imageGen: ImageGenSettings
   home: HomeSettings
+  tabs: TabOrderSettings
   features: FeatureSettings
   media: MediaSettings
   themes: ThemeSettings
@@ -413,6 +427,7 @@ const APP_SETTINGS_GROUP_KEYS = [
   'feed',
   'imageGen',
   'home',
+  'tabs',
   'features',
   'media',
   'themes',
@@ -524,6 +539,8 @@ export const DEFAULT_FLAT_APP_SETTINGS: FlatAppSettings = {
   homeGroupOrder: [],
   homeHiddenGroups: [],
   homePinnedGroups: [],
+  exploreGroupOrder: [],
+  savedListOrder: ['favorites', 'liked'],
   customThemeLightCss: '',
   customThemeDarkCss: '',
   selectedThemeType: 'preset',
@@ -613,6 +630,10 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     homeGroupOrder: DEFAULT_FLAT_APP_SETTINGS.homeGroupOrder,
     homeHiddenGroups: DEFAULT_FLAT_APP_SETTINGS.homeHiddenGroups,
     homePinnedGroups: DEFAULT_FLAT_APP_SETTINGS.homePinnedGroups,
+  },
+  tabs: {
+    exploreGroupOrder: DEFAULT_FLAT_APP_SETTINGS.exploreGroupOrder,
+    savedListOrder: DEFAULT_FLAT_APP_SETTINGS.savedListOrder,
   },
   features: {
     xbTopicPage: DEFAULT_FLAT_APP_SETTINGS.xbTopicPage,
@@ -817,6 +838,32 @@ export function normalizeHomeGroupKeyList(value: unknown): string[] {
     seen.add(key)
   }
   return Array.from(seen).slice(0, 120)
+}
+
+/** 探索页标签顺序只需校验 gid 形状与去重；服务端新增的分组会在界面上追加到末尾。 */
+export function normalizeExploreGroupOrder(value: unknown): string[] {
+  if (!Array.isArray(value)) return []
+  const seen = new Set<string>()
+  for (const item of value) {
+    if (typeof item !== 'string') continue
+    const id = item.trim()
+    if (!/^[A-Za-z0-9_-]{1,80}$/.test(id)) continue
+    seen.add(id)
+  }
+  return Array.from(seen).slice(0, 120)
+}
+
+/** 收藏 / 赞的顺序始终补齐为两个合法标签，损坏的旧字段则回退默认顺序。 */
+export function normalizeSavedListOrder(value: unknown): SavedListTabId[] {
+  const seen = new Set<SavedListTabId>()
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      if (SAVED_LIST_TAB_IDS.includes(item as SavedListTabId)) {
+        seen.add(item as SavedListTabId)
+      }
+    }
+  }
+  return [...Array.from(seen), ...SAVED_LIST_TAB_IDS.filter((id) => !seen.has(id))]
 }
 
 function isFeedToolbarButtonId(value: unknown): value is FeedToolbarButtonId {
@@ -1150,6 +1197,7 @@ function normalizeFlatAppSettings(value: unknown): FlatAppSettings {
     ...(raw.feed && typeof raw.feed === 'object' ? raw.feed : {}),
     ...(raw.imageGen && typeof raw.imageGen === 'object' ? raw.imageGen : {}),
     ...(raw.home && typeof raw.home === 'object' ? raw.home : {}),
+    ...(raw.tabs && typeof raw.tabs === 'object' ? raw.tabs : {}),
     ...(raw.features && typeof raw.features === 'object' ? raw.features : {}),
     ...(raw.media && typeof raw.media === 'object' ? raw.media : {}),
     ...(raw.themes && typeof raw.themes === 'object' ? raw.themes : {}),
@@ -1320,6 +1368,8 @@ function normalizeFlatAppSettings(value: unknown): FlatAppSettings {
     homeGroupOrder: normalizeHomeGroupKeyList(candidate.homeGroupOrder),
     homeHiddenGroups: normalizeHomeGroupKeyList(candidate.homeHiddenGroups),
     homePinnedGroups: normalizeHomeGroupKeyList(candidate.homePinnedGroups),
+    exploreGroupOrder: normalizeExploreGroupOrder(candidate.exploreGroupOrder),
+    savedListOrder: normalizeSavedListOrder(candidate.savedListOrder),
     customThemeLightCss:
       typeof candidate.customThemeLightCss === 'string'
         ? candidate.customThemeLightCss
@@ -1439,6 +1489,10 @@ export function normalizeAppSettings(value: unknown): AppSettings {
       homeGroupOrder: flat.homeGroupOrder,
       homeHiddenGroups: flat.homeHiddenGroups,
       homePinnedGroups: flat.homePinnedGroups,
+    },
+    tabs: {
+      exploreGroupOrder: flat.exploreGroupOrder,
+      savedListOrder: flat.savedListOrder,
     },
     features: { xbTopicPage: flat.xbTopicPage, ratingEnabled: flat.ratingEnabled },
     media: {

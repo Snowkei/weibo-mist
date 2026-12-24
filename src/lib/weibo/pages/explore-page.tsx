@@ -1,18 +1,19 @@
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 import { Spinner } from '@/components/ui/spinner'
 import { useAppSettings } from '@/lib/app-settings-store'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 import { InfiniteFeedList } from '@/lib/weibo/components/infinite-feed-list'
 import { PageErrorState } from '@/lib/weibo/components/page-state'
-import { TimelineTopBar } from '@/lib/weibo/components/timeline-top-bar'
+import { SectionTabsHeader, TabOrderDialog } from '@/lib/weibo/components/sortable-section-tabs'
 import {
   exploreGroupsQueryOptions,
   exploreTimelineInfiniteOptions,
 } from '@/lib/weibo/data/weibo-data'
 import type { ExploreGroup } from '@/lib/weibo/models/explore'
 import type { TimelinePage } from '@/lib/weibo/models/feed'
+import { exploreTabOptions, moveTabOrder, type TabOption } from '@/lib/weibo/tab-order'
 
 function resetMainScrollAfterRouteChange(resetMainScroll: () => void) {
   requestAnimationFrame(resetMainScroll)
@@ -26,12 +27,22 @@ export function ExplorePage({ source }: ExplorePageProps = {}) {
   const runtime = usePageRuntime()
   const page = source ? { kind: 'explore' as const, ...source } : runtime.page
   const rewriteEnabled = useAppSettings((s) => s.appearance.rewriteEnabled)
+  const exploreGroupOrder = useAppSettings((s) => s.tabs.exploreGroupOrder)
+  const updateSettings = useAppSettings((s) => s.updateSettings)
+  const [orderDialogOpen, setOrderDialogOpen] = useState(false)
 
   const groupId = page.kind === 'explore' ? page.groupId : '102803'
   const isEnabled = rewriteEnabled && (source !== undefined || page.kind === 'explore')
 
   const groupsQuery = useQuery(exploreGroupsQueryOptions)
-  const groups = groupsQuery.data ?? []
+  const groups = useMemo(() => groupsQuery.data ?? [], [groupsQuery.data])
+  const groupOptions: TabOption[] = useMemo(
+    () =>
+      groups.length > 0
+        ? exploreTabOptions(groups, exploreGroupOrder)
+        : [{ value: '102803', label: '热门' }],
+    [exploreGroupOrder, groups],
+  )
   const activeGroup = groups.find((g) => g.gid === groupId) ?? groups[0]
 
   const timelineQuery = useInfiniteQuery({
@@ -75,27 +86,45 @@ export function ExplorePage({ source }: ExplorePageProps = {}) {
     resetMainScrollAfterRouteChange(runtime.resetScroll)
   }
 
-  const groupOptions =
-    groups.length > 0
-      ? groups.map((group) => ({ value: group.gid, label: group.title }))
-      : [{ value: '102803', label: '热门' }]
   const activeGroupLabel =
     activeGroup?.title ?? groupOptions.find((option) => option.value === groupId)?.label ?? '热门'
 
+  const moveGroup = (value: string, direction: -1 | 1) => {
+    const ids = groupOptions.map((option) => option.value)
+    const nextOrder = moveTabOrder(ids, value, direction)
+    if (nextOrder !== ids) {
+      void updateSettings({ tabs: { exploreGroupOrder: nextOrder } })
+    }
+  }
+
   return (
     <div className="flex flex-col">
-      <TimelineTopBar
-        title={activeGroupLabel}
-        titleOptions={groupOptions}
-        titleValue={groupId}
-        onTitleChange={(value) => {
+      <SectionTabsHeader
+        title="探索"
+        activeTitle={`探索 · ${activeGroupLabel}`}
+        tabListLabel="探索标签"
+        manageLabel="调整探索标签顺序"
+        options={groupOptions}
+        value={groupId}
+        onChange={(value) => {
           const group = groups.find((g) => g.gid === value)
           if (group) {
             handleGroupClick(group)
           }
         }}
+        onManage={() => setOrderDialogOpen(true)}
         onRefresh={() => void timelineQuery.refetch()}
         isRefreshing={isRefreshing}
+      />
+      <TabOrderDialog
+        open={orderDialogOpen}
+        onOpenChange={setOrderDialogOpen}
+        title="探索标签排序"
+        description="调整探索页顶部标签的排列顺序。每个标签都会打开对应的探索频道，调整后立即生效。"
+        listLabel="探索标签顺序"
+        items={groupOptions}
+        onMove={moveGroup}
+        onReset={() => void updateSettings({ tabs: { exploreGroupOrder: [] } })}
       />
 
       <div className="flex flex-col gap-3">

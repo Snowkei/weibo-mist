@@ -26,6 +26,10 @@ describe('settings backup', () => {
         homeGroupOrder: ['tab:following', 'tab:for-you'],
         homeHiddenGroups: ['tab:friend-circle'],
       },
+      tabs: {
+        exploreGroupOrder: ['4378092220776854', '102803'],
+        savedListOrder: ['liked', 'favorites'] as ('favorites' | 'liked')[],
+      },
     }
     const serialized = serializeSettingsBackup(custom, new Date('2026-12-24T12:00:00.000Z'))
     const parsed = JSON.parse(serialized)
@@ -43,6 +47,10 @@ describe('settings backup', () => {
       'tab:following',
       'tab:for-you',
     ])
+    expect(parseSettingsBackup(serialized).tabs).toEqual({
+      exploreGroupOrder: ['4378092220776854', '102803'],
+      savedListOrder: ['liked', 'favorites'],
+    })
   })
 
   it.each([
@@ -76,6 +84,10 @@ describe('settings backup', () => {
           appearance: { theme: 'invalid' },
           feed: { detailOriginalComposer: 'yes', feedInteractionMode: 'weibo' },
           home: { homeGroupOrder: ['tab:following', 42], homeHiddenGroups: ['tab:for-you'] },
+          tabs: {
+            exploreGroupOrder: ['102803', 'invalid gid', 42],
+            savedListOrder: ['liked', 'removed-tab'],
+          },
         },
       }),
     )
@@ -87,6 +99,24 @@ describe('settings backup', () => {
     expect(parsed.feed.feedInteractionMode).toBe('weibo')
     expect(parsed.home.homeGroupOrder).toEqual(['tab:following'])
     expect(parsed.home.homeHiddenGroups).toEqual(['tab:for-you'])
+    expect(parsed.tabs.exploreGroupOrder).toEqual(['102803'])
+    expect(parsed.tabs.savedListOrder).toEqual(['liked', 'favorites'])
+  })
+
+  it('旧备份缺少 tabs 时恢复为默认顺序', () => {
+    const parsed = parseSettingsBackup(
+      JSON.stringify({
+        format: SETTINGS_BACKUP_FORMAT,
+        version: SETTINGS_BACKUP_VERSION,
+        settings: { appearance: { theme: 'dark' } },
+      }),
+    )
+
+    expect(parsed.tabs).toEqual(DEFAULT_APP_SETTINGS.tabs)
+    expect(parsed.tabs).toEqual({
+      exploreGroupOrder: [],
+      savedListOrder: ['favorites', 'liked'],
+    })
   })
 
   it('builds a filesystem-safe timestamped filename', () => {

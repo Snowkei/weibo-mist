@@ -318,6 +318,24 @@ describe('StatusCard module', () => {
     expect(screen.getByText(/共 2 人觉得很赞/)).toBeInTheDocument()
   })
 
+  it('keeps the interactive like icon and count inside one full-width pill', () => {
+    renderCard(
+      createStatus('detail', { stats: { likes: 2, comments: 2, reposts: 3 } }),
+      undefined,
+      true,
+    )
+
+    const likeButton = screen.getByRole('button', { name: '点赞微博，2 次点赞' })
+    const countButton = screen.getByRole('button', { name: '查看 2 位点赞用户' })
+    const pill = likeButton.parentElement
+
+    expect(pill).toHaveAttribute('data-glass-control')
+    expect(pill).toHaveClass('h-10', 'w-full', 'rounded-full')
+    expect(pill?.parentElement).toHaveClass('grid')
+    expect(pill).toContainElement(countButton)
+    expect(countButton).toHaveTextContent('2')
+  })
+
   it('shows reading reach only on the author’s own status when the API provides it', () => {
     const nav = document.createElement('div')
     nav.className = 'woo-box-flex woo-tab-nav woo-tab-nav'

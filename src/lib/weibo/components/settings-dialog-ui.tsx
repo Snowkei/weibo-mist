@@ -363,6 +363,7 @@ const SETTING_GROUPS = {
     'homeHiddenGroups',
     'homePinnedGroups',
   ]),
+  tabs: new Set(['exploreGroupOrder', 'savedListOrder']),
   features: new Set(['xbTopicPage', 'ratingEnabled']),
   media: new Set([
     'rememberPlaybackRate',

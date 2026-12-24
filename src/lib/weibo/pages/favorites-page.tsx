@@ -1,17 +1,14 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { SAVED_LIST_TAB_IDS, type SavedListTabId } from '@/lib/app-settings'
 import { useAppSettings } from '@/lib/app-settings-store'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 import { InfiniteFeedList } from '@/lib/weibo/components/infinite-feed-list'
-import { TimelineTopBar } from '@/lib/weibo/components/timeline-top-bar'
+import { SectionTabsHeader, TabOrderDialog } from '@/lib/weibo/components/sortable-section-tabs'
 import { favoritesInfiniteOptions } from '@/lib/weibo/data/weibo-data'
 import type { TimelinePage } from '@/lib/weibo/models/feed'
-
-const SAVED_LIST_OPTIONS = [
-  { value: 'favorites', label: '我的收藏' },
-  { value: 'liked', label: '我的赞' },
-]
+import { moveTabOrder, SAVED_LIST_LABELS, savedListTabOptions } from '@/lib/weibo/tab-order'
 
 export function FavoritesPage({
   source,
@@ -23,6 +20,10 @@ export function FavoritesPage({
   const runtime = usePageRuntime()
   const page = runtime.page
   const rewriteEnabled = useAppSettings((s) => s.appearance.rewriteEnabled)
+  const savedListOrder = useAppSettings((s) => s.tabs.savedListOrder)
+  const updateSettings = useAppSettings((s) => s.updateSettings)
+  const [orderDialogOpen, setOrderDialogOpen] = useState(false)
+  const options = savedListTabOptions(savedListOrder)
 
   const uid = source?.uid ?? (page.kind === 'favorites' ? page.uid : '')
   const isEnabled = rewriteEnabled && (source !== undefined || page.kind === 'favorites')
@@ -60,22 +61,43 @@ export function FavoritesPage({
     }
   }
 
+  const moveSavedList = (value: string, direction: -1 | 1) => {
+    const nextOrder = moveTabOrder(savedListOrder, value, direction)
+    if (nextOrder !== savedListOrder) {
+      void updateSettings({ tabs: { savedListOrder: nextOrder as SavedListTabId[] } })
+    }
+  }
+
   return (
     <div className="flex flex-col">
-      <TimelineTopBar
+      <SectionTabsHeader
         title="我的收藏"
-        titleOptions={SAVED_LIST_OPTIONS}
-        titleValue="favorites"
-        onTitleChange={(value) =>
-          onSavedListChange
-            ? onSavedListChange(value as 'favorites' | 'liked')
-            : handleSavedListChange(value)
-        }
+        activeTitle={`我的收藏 · ${SAVED_LIST_LABELS.favorites}`}
+        tabListLabel="收藏标签"
+        manageLabel="调整收藏标签顺序"
+        options={options}
+        value="favorites"
+        onChange={(value) => {
+          if (value === 'favorites') return
+          if (onSavedListChange) onSavedListChange(value)
+          else handleSavedListChange(value)
+        }}
+        onManage={() => setOrderDialogOpen(true)}
         onRefresh={() => {
           scrollToTopAfterRefreshRef.current = true
           void favoritesQuery.refetch()
         }}
         isRefreshing={isRefreshing}
+      />
+      <TabOrderDialog
+        open={orderDialogOpen}
+        onOpenChange={setOrderDialogOpen}
+        title="收藏标签排序"
+        description="调整“我的收藏”和“我的赞”在页面顶部的先后顺序，点击标签即可在两类内容之间切换。"
+        listLabel="收藏标签顺序"
+        items={options}
+        onMove={moveSavedList}
+        onReset={() => void updateSettings({ tabs: { savedListOrder: [...SAVED_LIST_TAB_IDS] } })}
       />
 
       <InfiniteFeedList

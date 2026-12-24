@@ -8,7 +8,9 @@ import {
   loadAppSettings,
   normalizeAppSettings,
   normalizeCommentCardSettings,
+  normalizeExploreGroupOrder,
   normalizePlaybackSessionSettings,
+  normalizeSavedListOrder,
   normalizeWeiboCardSettings,
   persistAppSettings,
   resolveIsDarkMode,
@@ -21,6 +23,7 @@ function flattenSettings(settings: AppSettings): FlatAppSettings {
     ...settings.feed,
     ...settings.imageGen,
     ...settings.home,
+    ...settings.tabs,
     ...settings.features,
     ...settings.media,
     ...settings.themes,
@@ -63,6 +66,22 @@ describe('卡片设置', () => {
       commentCardShowAvatar: DEFAULT_APP_SETTINGS.feed.commentCardShowAvatar,
       commentCardImageDisplay: DEFAULT_APP_SETTINGS.feed.commentCardImageDisplay,
     })
+  })
+})
+
+describe('可排序标签设置', () => {
+  it('保留合法的探索分组顺序并过滤损坏的 gid', () => {
+    expect(
+      normalizeExploreGroupOrder([' 4378092220776854 ', '102803', 'bad gid', '102803', '']),
+    ).toEqual(['4378092220776854', '102803'])
+    expect(normalizeExploreGroupOrder('102803')).toEqual([])
+    expect(normalizeExploreGroupOrder(['x'.repeat(100)])).toEqual([])
+  })
+
+  it('收藏标签去重、过滤未知值并补齐缺失的一侧', () => {
+    expect(normalizeSavedListOrder(['liked', 'unknown', 'liked'])).toEqual(['liked', 'favorites'])
+    expect(normalizeSavedListOrder(['liked', 'favorites'])).toEqual(['liked', 'favorites'])
+    expect(normalizeSavedListOrder('liked')).toEqual(['favorites', 'liked'])
   })
 })
 
