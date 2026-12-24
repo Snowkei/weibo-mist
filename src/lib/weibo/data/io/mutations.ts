@@ -12,7 +12,7 @@ function buildRepostPayload(input: SubmitComposeInput): Record<string, string> {
   return {
     id: input.target.statusId,
     comment: input.text,
-    pic_id: '',
+    pic_id: (input.imagePids ?? []).join(','),
     is_repost: '0',
     comment_ori: '0',
     is_comment: input.alsoSecondaryAction ? '1' : '0',
@@ -99,7 +99,7 @@ function buildCommentPayload(input: SubmitComposeInput): Record<string, string> 
   const payload: Record<string, string> = {
     id: input.target.statusId,
     comment: input.text,
-    pic_id: '',
+    pic_id: (input.imagePids ?? []).join(','),
     is_repost: input.alsoSecondaryAction ? '1' : '0',
     comment_ori: '0',
     is_comment: '0',

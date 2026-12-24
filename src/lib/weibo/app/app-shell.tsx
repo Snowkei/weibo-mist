@@ -73,6 +73,7 @@ export function AppShell() {
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [authDialogOpen, setAuthDialogOpen] = useState(false)
   const [composeOpen, setComposeOpen] = useState(false)
+  const [composeDraft, setComposeDraft] = useState('')
   const [columnPickerOpen, setColumnPickerOpen] = useState(false)
   const [mainRef] = useState(createMainScrollRoot)
   const homeTabNavigationRequestRef = useRef(0)
@@ -175,9 +176,18 @@ export function AppShell() {
       onHomeTabChange,
       refreshTimeline,
       onFollowGroupChange,
+      openComposeDraft: (text: string) => {
+        setComposeDraft(text)
+        setComposeOpen(true)
+      },
     }),
     [composeTarget, viewingProfileUserId, onHomeTabChange, refreshTimeline, onFollowGroupChange],
   )
+
+  const handleComposeOpenChange = useCallback((open: boolean) => {
+    setComposeOpen(open)
+    if (!open) setComposeDraft('')
+  }, [])
 
   const composeModal = (
     <CommentModal
@@ -210,7 +220,11 @@ export function AppShell() {
           }
         />
         {composeModal}
-        <ComposeDialog open={composeOpen} onOpenChange={setComposeOpen} />
+        <ComposeDialog
+          open={composeOpen}
+          initialText={composeDraft}
+          onOpenChange={handleComposeOpenChange}
+        />
       </>
     )
   }
@@ -244,7 +258,10 @@ export function AppShell() {
               })
             }
             onSettingsOpen={() => setSettingsOpen(true)}
-            onComposeOpen={() => setComposeOpen(true)}
+            onComposeOpen={() => {
+              setComposeDraft('')
+              setComposeOpen(true)
+            }}
             onSidebarCollapsedChange={(collapsed) =>
               void updateSettings({
                 navigation: { sidebarCollapsed: collapsed },
@@ -270,7 +287,11 @@ export function AppShell() {
               <Outlet />
             </PageRuntimeProvider>
             {composeModal}
-            <ComposeDialog open={composeOpen} onOpenChange={setComposeOpen} />
+            <ComposeDialog
+              open={composeOpen}
+              initialText={composeDraft}
+              onOpenChange={handleComposeOpenChange}
+            />
             <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
             <Suspense fallback={null}>
               <GenImageDialog />

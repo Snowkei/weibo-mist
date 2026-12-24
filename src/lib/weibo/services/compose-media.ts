@@ -155,7 +155,8 @@ export async function uploadComposeImage(
     crc32: String(crc32(bytes)),
     contentType,
     uid,
-    nick: uid,
+    // Never use the numeric uid as nickname; that is rendered into the watermark.
+    nick: '',
   }
   const response = await sendExtensionRuntimeMessage<ImageUploadResponse | undefined>(request)
   if (!response?.ok || !response.pid) {

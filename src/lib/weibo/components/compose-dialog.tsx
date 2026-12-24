@@ -32,23 +32,28 @@ import {
 
 interface ComposeDialogProps {
   open: boolean
+  initialText?: string
   onOpenChange: (open: boolean) => void
 }
 
 type SuggestionMode = 'mentions' | 'topics' | null
 
-export function ComposeDialog({ open, onOpenChange }: ComposeDialogProps) {
+export function ComposeDialog({ open, initialText = '', onOpenChange }: ComposeDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <ComposeForm key={open ? 'open' : 'closed'} onClose={() => onOpenChange(false)} />
+      <ComposeForm
+        key={open ? `open:${initialText}` : 'closed'}
+        initialText={initialText}
+        onClose={() => onOpenChange(false)}
+      />
     </Dialog>
   )
 }
 
-function ComposeForm({ onClose }: { onClose: () => void }) {
+function ComposeForm({ onClose, initialText = '' }: { onClose: () => void; initialText?: string }) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initialText)
   const [images, setImages] = useState<PendingComposeImage[]>([])
   const [suggestionMode, setSuggestionMode] = useState<SuggestionMode>(null)
   const imagesRef = useRef(images)

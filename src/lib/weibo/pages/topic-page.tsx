@@ -1,8 +1,10 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
+import { ArrowLeft, Pencil } from 'lucide-react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 
 import { useAppSettings } from '@/lib/app-settings-store'
+import { useAppShellContext } from '@/lib/weibo/app/app-shell-context'
 import { useImmersiveHeaderClassName } from '@/lib/weibo/app/immersive-header'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 import { InfiniteFeedList } from '@/lib/weibo/components/infinite-feed-list'
@@ -81,6 +83,7 @@ export function TopicPage({
   source?: { topic: string; channelType?: string }
 } = {}) {
   const runtime = usePageRuntime()
+  const { openComposeDraft } = useAppShellContext()
   const page = runtime.page
   const rewriteEnabled = useAppSettings((s) => s.appearance.rewriteEnabled)
   const columnControls = useColumnControls()
@@ -140,6 +143,18 @@ export function TopicPage({
           }}
         >
           <div className="flex items-start gap-1 px-2 py-3">
+            <button
+              type="button"
+              aria-label="返回上一页"
+              title="返回"
+              className="hover:bg-muted mt-0.5 grid size-8 shrink-0 place-items-center rounded-full transition-colors"
+              onClick={(event) => {
+                event.stopPropagation()
+                runtime.back()
+              }}
+            >
+              <ArrowLeft className="size-4" />
+            </button>
             {columnControls}
             <div className="min-w-0 flex-1 gap-0.5">
               <h2 className="truncate text-lg font-semibold">#{topic}#</h2>
@@ -163,6 +178,19 @@ export function TopicPage({
           ) : null}
         </div>
       </ColumnToolbarDragRegion>
+
+      <button
+        type="button"
+        data-glass-control="true"
+        data-testid="topic-compose"
+        aria-label={`发微博，带上话题 #${topic}#`}
+        title={`带 #${topic}# 发微博`}
+        onClick={() => openComposeDraft?.(`#${topic}# `)}
+        className="fixed right-20 bottom-6 z-40 inline-flex h-11 items-center gap-2 rounded-full bg-[color:var(--foreground)] px-4 text-sm font-medium text-[color:var(--background)] shadow-[0_8px_28px_rgba(0,0,0,.22)] transition-transform duration-200 hover:scale-[1.04] active:scale-95"
+      >
+        <Pencil className="size-4" />
+        <span>参与话题</span>
+      </button>
 
       {recovery ? (
         <MweiboTopicRecoveryPrompt recovery={recovery} onRetry={() => void topicQuery.refetch()} />

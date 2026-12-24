@@ -95,13 +95,13 @@ const INTERACTION_OPTIONS: Array<{
 }> = [
   {
     value: 'x',
-    label: 'X 风格',
-    description: '点击卡片进入详情，评论按钮弹出评论框',
+    label: 'Mist 弹窗',
+    description: '点击卡片进入详情，评论和转发使用 Mist 弹窗编辑',
   },
   {
     value: 'weibo',
-    label: '微博风格',
-    description: '评论按钮展开精选评论，点击查看更多进入详情',
+    label: '微博式内联（不弹窗）',
+    description: '评论、转发直接在卡片内展开，支持图片和表情；点赞直接生效',
   },
 ]
 
@@ -337,9 +337,12 @@ export function SettingsActionsSection({
 
   return (
     <SettingsPanel>
-      <StackedField label="微博卡片行为" description="选择点击微博卡片和评论按钮后的打开方式">
+      <StackedField
+        label="互动方式"
+        description="决定评论、转发和点赞的操作方式；评论与转发均可上传图片"
+      >
         <RadioGroup
-          aria-label="微博卡片行为"
+          aria-label="互动方式"
           value={settings.feedInteractionMode}
           onValueChange={(value) =>
             void updateSettings({

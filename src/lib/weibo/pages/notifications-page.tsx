@@ -1,4 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
+import { AtSign, Heart, MessageCircle, MessageSquareText } from 'lucide-react'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -7,16 +9,20 @@ import { useAppSettings } from '@/lib/app-settings-store'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 import { NotificationList } from '@/lib/weibo/components/notification-list'
 import { PageErrorState, PageLoadingState } from '@/lib/weibo/components/page-state'
-import { TimelineTopBar, type TimelineTopBarOption } from '@/lib/weibo/components/timeline-top-bar'
+import { TimelineTopBar } from '@/lib/weibo/components/timeline-top-bar'
 import { NOTIFICATION_INFINITE_QUERY_MAX_PAGES } from '@/lib/weibo/data/weibo-data'
 import type { NotificationItem } from '@/lib/weibo/models/notification'
 import type { NotificationTab } from '@/lib/weibo/route/page-descriptor'
 
-const NOTIFICATION_OPTIONS: TimelineTopBarOption[] = [
-  { value: 'dms', label: '私信' },
-  { value: 'mentions', label: '@我' },
-  { value: 'comments', label: '评论' },
-  { value: 'likes', label: '赞' },
+const NOTIFICATION_TABS: Array<{
+  value: NotificationTab
+  label: string
+  icon: typeof AtSign
+}> = [
+  { value: 'mentions', label: '@我', icon: AtSign },
+  { value: 'comments', label: '评论', icon: MessageSquareText },
+  { value: 'likes', label: '赞', icon: Heart },
+  { value: 'dms', label: '私信', icon: MessageCircle },
 ]
 
 const TAB_ROUTES: Record<NotificationTab, string> = {
@@ -161,21 +167,44 @@ export function NotificationsPage({ source }: { source?: { tab: NotificationTab 
   )
   const errorMessage =
     notificationsQuery.error instanceof Error ? notificationsQuery.error.message : null
-  const activeTitle =
-    NOTIFICATION_OPTIONS.find((option) => option.value === activeTab)?.label ?? '私信'
-
   return (
     <div className="flex flex-col">
       <TimelineTopBar
-        title={activeTitle}
-        titleOptions={NOTIFICATION_OPTIONS}
-        titleValue={activeTab}
-        onTitleChange={handleTabChange}
+        title="通知"
         onRefresh={() => void notificationsQuery.refetch()}
         isRefreshing={isRefreshing}
       />
 
-      <div className="flex flex-col">
+      <div
+        role="tablist"
+        aria-label="通知分类"
+        className="border-border/50 bg-card/75 sticky top-0 z-10 grid grid-cols-4 gap-1 border-b px-3 py-2 backdrop-blur-xl"
+      >
+        {NOTIFICATION_TABS.map(({ value, label, icon: Icon }) => {
+          const active = activeTab === value
+          return (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              aria-controls={`notification-panel-${value}`}
+              onClick={() => handleTabChange(value)}
+              className={cn(
+                'relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium transition-all duration-200',
+                active
+                  ? 'bg-foreground text-background shadow-sm'
+                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+              )}
+            >
+              <Icon className="size-3.5" aria-hidden="true" />
+              {label}
+            </button>
+          )
+        })}
+      </div>
+
+      <div id={`notification-panel-${activeTab}`} role="tabpanel" className="flex flex-col">
         <NotificationTabContent
           items={items}
           hasNextPage={Boolean(notificationsQuery.hasNextPage)}

@@ -516,8 +516,9 @@ export async function handleWeiboImageUpload(
       uid: message.uid,
       raw_md5: message.md5,
       ori: '1',
-      mpos: '1',
-      nick: message.nick || message.uid,
+      mpos: '0',
+      print_mark: '0',
+      nick: message.nick || '',
       pri: '0',
       request_id: String(Date.now()),
       file_size: String(binary.byteLength),
@@ -540,7 +541,7 @@ export async function handleWeiboImageUpload(
 
   try {
     const mime = encodeURIComponent(message.contentType || 'image/jpeg')
-    const legacy = `https://picupload.weibo.com/interface/pic_upload.php?mime=${mime}&data=base64&url=0&markpos=1&logo=&nick=0&marks=1&app=miniblog`
+    const legacy = `https://picupload.weibo.com/interface/pic_upload.php?mime=${mime}&data=base64&url=0&markpos=0&logo=&nick=0&marks=0&app=miniblog`
     const response = await fetch(legacy, {
       method: 'POST',
       credentials: 'include',

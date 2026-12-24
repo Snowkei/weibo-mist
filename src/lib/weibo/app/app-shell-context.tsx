@@ -11,6 +11,8 @@ export interface AppShellContextValue {
   onHomeTabChange: (tab: HomeTab) => void
   refreshTimeline: () => void
   onFollowGroupChange: (gid: string | null) => void
+  /** Opens the composer with prefilled text (e.g. a topic hashtag). */
+  openComposeDraft?: (text: string) => void
 }
 
 const AppShellContext = createContext<AppShellContextValue | null>(null)

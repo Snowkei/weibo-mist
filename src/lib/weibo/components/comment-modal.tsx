@@ -14,14 +14,17 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CommentImagePicker } from '@/lib/weibo/components/comment-image-picker'
 import { EmoticonPicker } from '@/lib/weibo/components/emoticon-picker'
 import { submitComposeAction } from '@/lib/weibo/data/weibo-data'
 import type { ComposeTarget } from '@/lib/weibo/models/compose'
+import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
 import {
   optimisticallyIncrementStatusComments,
   refreshStatusCommentLists,
   restoreStatusCacheMutation,
 } from '@/lib/weibo/queries/status-cache'
+import { uploadComposeImage, type PendingComposeImage } from '@/lib/weibo/services/compose-media'
 
 function getModalCopy(target: ComposeTarget) {
   if (target.mode === 'repost') {
@@ -71,9 +74,30 @@ function CommentModalForm({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState('')
   const [alsoSecondaryAction, setAlsoSecondaryAction] = useState(false)
+  const [images, setImages] = useState<PendingComposeImage[]>([])
+  const uid = getCurrentUserUid()
   const queryClient = useQueryClient()
   const mutation = useMutation({
-    mutationFn: submitComposeAction,
+    mutationFn: async (
+      input: { target: ComposeTarget; text: string; alsoSecondaryAction: boolean },
+      context: unknown,
+    ) => {
+      const imagePids: string[] = []
+      for (const image of images) {
+        imagePids.push((await uploadComposeImage(image.file, uid)).pid)
+      }
+      const submit = submitComposeAction as unknown as (
+        payload: typeof input & { imagePids?: string[] },
+        mutationContext: unknown,
+      ) => Promise<void>
+      await submit(
+        {
+          ...input,
+          ...(imagePids.length > 0 ? { imagePids } : {}),
+        },
+        context,
+      )
+    },
     onMutate: () => {
       if (target.mode !== 'comment') return undefined
 
@@ -81,6 +105,8 @@ function CommentModalForm({
     },
     onSuccess: () => {
       toast.success(target.mode === 'repost' ? '微博已转发' : '评论已发布')
+      images.forEach((image) => URL.revokeObjectURL(image.previewUrl))
+      setImages([])
       onOpenChange(false)
       if (target.mode === 'comment') {
         refreshStatusCommentLists(queryClient, target.statusId)
@@ -93,8 +119,7 @@ function CommentModalForm({
   })
 
   const copy = getModalCopy(target)
-  const isSubmitDisabled =
-    mutation.isPending || (target.mode === 'comment' && text.trim().length === 0)
+  const isSubmitDisabled = mutation.isPending || (text.trim().length === 0 && images.length === 0)
 
   return (
     <DialogContent
@@ -120,6 +145,8 @@ function CommentModalForm({
           onChange={(event) => setText(event.target.value)}
           placeholder={target.mode === 'repost' ? '补充转发内容' : '写下你的评论'}
         />
+
+        <CommentImagePicker images={images} onChange={setImages} disabled={mutation.isPending} />
 
         <div className="flex items-center justify-between gap-3">
           <EmoticonPicker onSelect={(item) => setText((value) => `${value}${item.phrase}`)} />

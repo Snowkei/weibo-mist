@@ -305,8 +305,8 @@ describe('SettingsDialog', () => {
     expect(screen.queryByRole('button', { name: '精细调整' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '操作' }))
-    expect(screen.getByRole('radio', { name: /X 风格/ })).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: /微博风格/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /Mist 弹窗/ })).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /微博式内联/ })).toBeInTheDocument()
     expect(screen.getByText('显示互动数字')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /向前移动|向后移动/ })).not.toBeInTheDocument()
   })

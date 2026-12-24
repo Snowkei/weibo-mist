@@ -7,14 +7,17 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
+import { CommentImagePicker } from '@/lib/weibo/components/comment-image-picker'
 import { EmoticonPicker } from '@/lib/weibo/components/emoticon-picker'
 import { submitComposeAction } from '@/lib/weibo/data/weibo-data'
 import type { ComposeTarget } from '@/lib/weibo/models/compose'
+import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
 import {
   optimisticallyIncrementStatusComments,
   refreshStatusCommentLists,
   restoreStatusCacheMutation,
 } from '@/lib/weibo/queries/status-cache'
+import { uploadComposeImage, type PendingComposeImage } from '@/lib/weibo/services/compose-media'
 
 interface CommentBoxProps {
   target: ComposeTarget
@@ -32,6 +35,8 @@ export function CommentBox({
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [text, setText] = useState('')
   const [alsoSecondaryAction, setAlsoSecondaryAction] = useState(false)
+  const [images, setImages] = useState<PendingComposeImage[]>([])
+  const uid = getCurrentUserUid()
   const queryClient = useQueryClient()
 
   const isRepost = target.mode === 'repost'
@@ -39,7 +44,26 @@ export function CommentBox({
   const submitLabel = isRepost ? '转发微博' : '发布评论'
 
   const mutation = useMutation({
-    mutationFn: submitComposeAction,
+    mutationFn: async (
+      input: { target: ComposeTarget; text: string; alsoSecondaryAction: boolean },
+      context: unknown,
+    ) => {
+      const imagePids: string[] = []
+      for (const image of images) {
+        imagePids.push((await uploadComposeImage(image.file, uid)).pid)
+      }
+      const submit = submitComposeAction as unknown as (
+        payload: typeof input & { imagePids?: string[] },
+        mutationContext: unknown,
+      ) => Promise<void>
+      await submit(
+        {
+          ...input,
+          ...(imagePids.length > 0 ? { imagePids } : {}),
+        },
+        context,
+      )
+    },
     onMutate: () => {
       if (target.mode !== 'comment') return undefined
       return optimisticallyIncrementStatusComments(queryClient, target.statusId)
@@ -48,6 +72,8 @@ export function CommentBox({
       toast.success(isRepost ? '微博已转发' : '评论已发布')
       setText('')
       setAlsoSecondaryAction(false)
+      images.forEach((image) => URL.revokeObjectURL(image.previewUrl))
+      setImages([])
       if (target.mode === 'comment') {
         refreshStatusCommentLists(queryClient, target.statusId)
       }
@@ -59,8 +85,7 @@ export function CommentBox({
     },
   })
 
-  const isSubmitDisabled =
-    mutation.isPending || (target.mode === 'comment' && text.trim().length === 0)
+  const isSubmitDisabled = mutation.isPending || (text.trim().length === 0 && images.length === 0)
 
   const handleSubmit = () => {
     mutation.mutate({
@@ -90,6 +115,13 @@ export function CommentBox({
             }
           }
         }}
+      />
+
+      <CommentImagePicker
+        images={images}
+        onChange={setImages}
+        disabled={mutation.isPending}
+        compact={compact}
       />
 
       <div className="flex items-center justify-between gap-2">

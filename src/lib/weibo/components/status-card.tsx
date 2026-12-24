@@ -30,6 +30,7 @@ import {
 } from '@/lib/app-settings'
 import { useAppSettings, useShallow } from '@/lib/app-settings-store'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
+import { CommentBox } from '@/lib/weibo/components/comment-box'
 import { FeedCardMoreMenu } from '@/lib/weibo/components/feed-card-more-menu'
 import { FeedCommentsExpanded } from '@/lib/weibo/components/feed-comments-expanded'
 import { useGenImageDialog } from '@/lib/weibo/components/gen-image-dialog-context'
@@ -45,6 +46,7 @@ import {
 import { browsingHistoryStore } from '@/lib/weibo/hooks/use-browsing-history'
 import { useFeedLongText } from '@/lib/weibo/hooks/use-feed-long-text'
 import { useHasEnteredViewport } from '@/lib/weibo/hooks/use-has-entered-viewport'
+import { composeTargetFromFeedItem } from '@/lib/weibo/models/compose'
 import type { FeedItem } from '@/lib/weibo/models/feed'
 import type { StatusCardRole, StatusFeedSurface } from '@/lib/weibo/models/status-presentation'
 import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
@@ -375,6 +377,7 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
     collapsedMediaTypes,
   } = controller
   const [commentsExpanded, setCommentsExpanded] = useState(false)
+  const [repostExpanded, setRepostExpanded] = useState(false)
   const commentsPanelId = useId()
   const pointerDownPositionRef = useRef<{ x: number; y: number } | null>(null)
   const suppressNextClickRef = useRef(false)
@@ -518,6 +521,18 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
   }, [])
   const canExpandInlineComments =
     role === 'root' && surface === 'timeline' && feedInteractionMode === 'weibo'
+  const canExpandInlineRepost = canExpandInlineComments
+
+  const handleRepostClick = useCallback(
+    (target: FeedItem) => {
+      if (role === 'root' && surface === 'timeline' && feedInteractionMode === 'weibo') {
+        setRepostExpanded((prev) => !prev)
+        return
+      }
+      host.composeStatus(target, 'repost')
+    },
+    [feedInteractionMode, host, role, surface],
+  )
 
   const handleCommentClick = useCallback(
     (target: FeedItem) => {
@@ -702,7 +717,7 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
               onCommentExpand={handleCommentExpand}
               commentsExpanded={commentsExpanded}
               commentsPanelId={canExpandInlineComments ? commentsPanelId : undefined}
-              onRepostClick={(target) => host.composeStatus(target, 'repost')}
+              onRepostClick={handleRepostClick}
               onLikeClick={controller.like}
               likePending={controller.likePendingId === resolvedItem.id}
               feedInteractionMode={feedInteractionMode}
@@ -726,6 +741,22 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
             item={resolvedItem}
             onCollapse={handleCommentExpand}
           />
+        ) : null}
+        {repostExpanded && canExpandInlineRepost ? (
+          <div
+            className="cursor-default border-t px-4 pt-3"
+            onClick={(event) => {
+              event.preventDefault()
+              event.stopPropagation()
+            }}
+          >
+            <CommentBox
+              target={composeTargetFromFeedItem(resolvedItem, 'repost')}
+              placeholder="转发微博，补充你的想法"
+              compact
+              onSubmitSuccess={() => setRepostExpanded(false)}
+            />
+          </div>
         ) : null}
         {downloadDialog}
       </Card>
