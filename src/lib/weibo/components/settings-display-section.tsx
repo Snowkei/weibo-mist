@@ -23,12 +23,13 @@ import {
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
 import {
+  BACKGROUND_PRESETS,
   clampColumnWidth,
   CUSTOM_COLUMN_WIDTH_MIN,
   type FlatAppSettings,
+  type BackgroundPreset,
   type ColumnWidth,
   type MotionPreference,
-  type ShellLayout,
 } from '@/lib/app-settings'
 import { type AppSettingsStoreState, useAppSettings, useShallow } from '@/lib/app-settings-store'
 import { useWorkspace } from '@/lib/weibo/workspace/workspace-store'
@@ -42,17 +43,15 @@ import {
 } from './settings-dialog-ui'
 
 const DISPLAY_SETTING_KEYS = [
-  'shellLayout',
   'columnWidth',
   'customColumnWidth',
   'motionPreference',
   'darkModeImageDim',
+  'glassButtons',
+  'backgroundPreset',
+  'backgroundImageUrl',
+  'backgroundIntensity',
 ] as const satisfies readonly (keyof FlatAppSettings)[]
-
-const SHELL_LAYOUT_OPTIONS = [
-  { value: 'threads', label: 'Threads' },
-  { value: 'x', label: 'X' },
-] as const
 
 const WIDTH_OPTIONS = [
   { value: 'narrower', label: '更窄' },
@@ -152,6 +151,34 @@ function WidthControl({
   )
 }
 
+function BackgroundImageInput({
+  value,
+  onCommit,
+}: {
+  value: string
+  onCommit: (value: string) => void
+}) {
+  const [draft, setDraft] = useState<string | null>(null)
+  return (
+    <Input
+      type="url"
+      aria-label="自定义背景图片地址"
+      placeholder="https://…/wallpaper.jpg"
+      className="w-64"
+      value={draft ?? value}
+      onChange={(event) => setDraft(event.target.value)}
+      onBlur={() => {
+        const next = (draft ?? value).trim()
+        setDraft(null)
+        if (next !== value) onCommit(next)
+      }}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') event.currentTarget.blur()
+      }}
+    />
+  )
+}
+
 export function SettingsDisplaySection({
   updateSettings,
 }: {
@@ -159,11 +186,14 @@ export function SettingsDisplaySection({
 }) {
   const settings = useAppSettings(
     useShallow((state) => ({
-      shellLayout: state.navigation.shellLayout,
       columnWidth: state.navigation.columnWidth,
       customColumnWidth: state.navigation.customColumnWidth,
       motionPreference: state.appearance.motionPreference,
       darkModeImageDim: state.appearance.darkModeImageDim,
+      glassButtons: state.appearance.glassButtons,
+      backgroundPreset: state.appearance.backgroundPreset,
+      backgroundImageUrl: state.appearance.backgroundImageUrl,
+      backgroundIntensity: state.appearance.backgroundIntensity,
     })),
   )
   const hasCustomColumnWidths = useWorkspace(
@@ -175,22 +205,6 @@ export function SettingsDisplaySection({
   return (
     <div className="flex flex-col">
       <SettingsPanel>
-        <Field
-          label="界面布局"
-          description="Threads 把导航固定在左侧，列可以横向滚动。X 让导航贴着主列并整体居中，超出的列不滚动"
-        >
-          <OptionPills
-            label="界面布局"
-            value={settings.shellLayout}
-            options={SHELL_LAYOUT_OPTIONS}
-            onChange={(value) =>
-              void updateSettings({
-                navigation: { shellLayout: value as ShellLayout },
-              })
-            }
-          />
-        </Field>
-
         <WidthControl
           label="列宽度"
           description="调整每一列的宽度"
@@ -258,6 +272,59 @@ export function SettingsDisplaySection({
               })
             }
           />
+        </Field>
+
+        <Field label="iOS 27 液态玻璃按钮" description="为按钮叠加半透明材质、高光与背景模糊">
+          <Switch
+            aria-label="iOS 27 液态玻璃按钮"
+            checked={settings.glassButtons}
+            onCheckedChange={(checked) =>
+              void updateSettings({ appearance: { glassButtons: checked } })
+            }
+          />
+        </Field>
+
+        <Field label="个性化背景" description="为整个信息流选择一套柔和的光感背景">
+          <OptionPills
+            label="个性化背景"
+            value={settings.backgroundPreset}
+            options={BACKGROUND_PRESETS.map((preset) => ({
+              value: preset.value,
+              label: preset.label,
+            }))}
+            onChange={(value) =>
+              void updateSettings({ appearance: { backgroundPreset: value as BackgroundPreset } })
+            }
+          />
+        </Field>
+
+        <Field label="自定义背景图" description="填入 https 图片地址；留空使用上面的预设背景">
+          <BackgroundImageInput
+            value={settings.backgroundImageUrl}
+            onCommit={(value) => void updateSettings({ appearance: { backgroundImageUrl: value } })}
+          />
+        </Field>
+
+        <Field label="背景强度" description="控制个性化背景的显隐程度，0 为隐藏">
+          <div className="flex items-center gap-3">
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={1}
+              aria-label="背景强度"
+              value={settings.backgroundIntensity}
+              onChange={(event) =>
+                void updateSettings({
+                  appearance: { backgroundIntensity: Number(event.target.value) },
+                })
+              }
+              className="accent-primary w-36"
+            />
+            <output className="text-muted-foreground w-10 text-right font-mono text-xs tabular-nums">
+              {settings.backgroundIntensity}%
+            </output>
+          </div>
         </Field>
 
         <ResetSectionButton

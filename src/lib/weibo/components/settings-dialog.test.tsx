@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useStore } from 'zustand'
@@ -196,13 +196,16 @@ describe('SettingsDialog', () => {
 
     expect(mockUpdateSettings).toHaveBeenCalledWith({
       navigation: {
-        shellLayout: DEFAULT_APP_SETTINGS.navigation.shellLayout,
         columnWidth: DEFAULT_APP_SETTINGS.navigation.columnWidth,
         customColumnWidth: DEFAULT_APP_SETTINGS.navigation.customColumnWidth,
       },
       appearance: {
         motionPreference: DEFAULT_APP_SETTINGS.appearance.motionPreference,
         darkModeImageDim: DEFAULT_APP_SETTINGS.appearance.darkModeImageDim,
+        glassButtons: DEFAULT_APP_SETTINGS.appearance.glassButtons,
+        backgroundPreset: DEFAULT_APP_SETTINGS.appearance.backgroundPreset,
+        backgroundImageUrl: DEFAULT_APP_SETTINGS.appearance.backgroundImageUrl,
+        backgroundIntensity: DEFAULT_APP_SETTINGS.appearance.backgroundIntensity,
       },
     })
   })
@@ -373,5 +376,26 @@ describe('SettingsDialog', () => {
 
     await user.click(screen.getByRole('button', { name: '关闭' }))
     expect(onOpenChange).toHaveBeenCalledWith(false)
+  })
+
+  it('updates glass buttons and personalization background controls', async () => {
+    const user = userEvent.setup()
+    render(<SettingsDialog open onOpenChange={() => {}} />)
+
+    await user.click(screen.getByRole('switch', { name: 'iOS 27 液态玻璃按钮' }))
+    expect(mockUpdateSettings).toHaveBeenCalledWith({ appearance: { glassButtons: false } })
+
+    await user.click(screen.getByRole('button', { name: '破晓' }))
+    expect(mockUpdateSettings).toHaveBeenCalledWith({ appearance: { backgroundPreset: 'dawn' } })
+
+    const imageInput = screen.getByRole('textbox', { name: '自定义背景图片地址' })
+    await user.type(imageInput, 'https://example.com/wall.jpg')
+    fireEvent.blur(imageInput)
+    expect(mockUpdateSettings).toHaveBeenCalledWith({
+      appearance: { backgroundImageUrl: 'https://example.com/wall.jpg' },
+    })
+
+    fireEvent.change(screen.getByRole('slider', { name: '背景强度' }), { target: { value: '72' } })
+    expect(mockUpdateSettings).toHaveBeenCalledWith({ appearance: { backgroundIntensity: 72 } })
   })
 })

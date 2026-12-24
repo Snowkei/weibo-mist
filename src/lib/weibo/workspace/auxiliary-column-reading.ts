@@ -35,7 +35,7 @@ function sourcePage(source: ColumnSource): ColumnNavigationLocation | null {
     case 'liked':
       return { kind: 'liked', uid: source.uid }
     case 'notifications':
-      return { kind: 'notifications', tab: source.tab ?? 'mentions' }
+      return { kind: 'notifications', tab: source.tab ?? 'dms' }
     case 'topic':
       return { kind: 'topic', topic: source.topic }
     case 'follow':

@@ -39,10 +39,16 @@ function normalizeWord(word: string): string {
   return word.replace(/^#/, '').replace(/#$/, '')
 }
 
+/** 将微博返回的热度数值格式化为紧凑、易扫读的中文单位。 */
+export function formatHotSearchHeat(num: number): string {
+  if (!Number.isFinite(num) || num <= 0) return ''
+  if (num >= 100_000_000) return `${(num / 100_000_000).toFixed(1).replace(/\.0$/, '')}亿`
+  if (num >= 10_000) return `${(num / 10_000).toFixed(1).replace(/\.0$/, '')}万`
+  return Math.round(num).toLocaleString('zh-CN')
+}
+
 function getRankClassName(index: number): string {
-  if (index === 0) return 'text-orange-500'
-  if (index === 1) return 'text-amber-500'
-  if (index === 2) return 'text-blue-500'
+  if (index < 3) return 'text-white'
   return 'text-muted-foreground'
 }
 
@@ -51,20 +57,34 @@ function HotSearchItemComponent({ item, index }: { item: HotSearchListData; inde
   const xbTopicPage = useAppSettings((s) => s.features.xbTopicPage)
 
   const className =
-    'group hover:bg-accent/80 focus-visible:bg-accent/80 focus-visible:ring-ring/50 flex w-full min-w-0 items-center gap-2 px-2 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none'
+    'mist-trend-item group hover:bg-accent/80 focus-visible:bg-accent/80 focus-visible:ring-ring/50 flex w-full min-w-0 items-center gap-2 rounded-2xl px-2 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none'
+  const heat = formatHotSearchHeat(item.num)
+  const heatBadge = heat ? (
+    <span
+      className="mist-trend-heat ml-auto shrink-0 pl-2 text-[11px] font-medium tabular-nums"
+      title={`热度 ${item.num.toLocaleString('zh-CN')}`}
+    >
+      {heat}
+    </span>
+  ) : null
 
   if (!xbTopicPage) {
     const url = `https://s.weibo.com/weibo?q=${encodeURIComponent(`#${word}#`)}`
     return (
       <a href={url} target="_blank" rel="noopener noreferrer" className={className}>
         <span
-          className={cn(getRankClassName(index), 'w-4 shrink-0 text-xs font-medium tabular-nums')}
+          className={cn(
+            getRankClassName(index),
+            'mist-trend-rank grid size-6 shrink-0 place-items-center rounded-full text-center text-[11px] font-semibold tabular-nums',
+          )}
+          data-rank={index + 1}
         >
           {index + 1}
         </span>
-        <span className="text-foreground group-hover:text-foreground min-w-0 flex-1 truncate text-sm transition-colors">
+        <span className="mist-trend-word text-foreground group-hover:text-foreground min-w-0 flex-1 truncate text-sm transition-colors">
           {word}
         </span>
+        {heatBadge}
       </a>
     )
   }
@@ -72,13 +92,18 @@ function HotSearchItemComponent({ item, index }: { item: HotSearchListData; inde
   return (
     <Link to={`/topic?q=${encodeURIComponent(word)}`} className={className}>
       <span
-        className={cn(getRankClassName(index), 'w-4 shrink-0 text-xs font-medium tabular-nums')}
+        className={cn(
+          getRankClassName(index),
+          'mist-trend-rank grid size-6 shrink-0 place-items-center rounded-full text-center text-[11px] font-semibold tabular-nums',
+        )}
+        data-rank={index + 1}
       >
         {index + 1}
       </span>
-      <span className="text-foreground group-hover:text-foreground min-w-0 flex-1 truncate text-sm transition-colors">
+      <span className="mist-trend-word text-foreground group-hover:text-foreground min-w-0 flex-1 truncate text-sm transition-colors">
         {word}
       </span>
+      {heatBadge}
     </Link>
   )
 }
@@ -122,7 +147,8 @@ export function HotSearchCard({
 
   const shellClassName = cn(
     'flex flex-col',
-    variant === 'rail' && 'gap-2 rounded-xl border bg-card py-2 text-card-foreground',
+    variant === 'rail' &&
+      'mist-trend-card gap-1.5 rounded-2xl border bg-card py-2 text-card-foreground',
     variant === 'column' && 'min-h-0 flex-1',
     className,
   )
@@ -131,7 +157,7 @@ export function HotSearchCard({
   return (
     <div data-slot={variant === 'rail' ? 'card' : undefined} className={shellClassName}>
       {variant === 'column' ? null : (
-        <div className="flex items-center justify-between gap-2">
+        <div className="mist-trend-header flex items-center justify-between gap-2 pt-0.5">
           <div className="flex min-w-0 items-center gap-1">
             {showTypeSelector ? (
               <Select
@@ -168,6 +194,7 @@ export function HotSearchCard({
             onClick={() => currentQuery.refetch()}
             disabled={currentQuery.isFetching}
             title="刷新热搜"
+            className="mist-icon-button rounded-full"
           >
             <RefreshCWIcon className={cn(currentQuery.isFetching && 'animate-spin')} />
           </Button>
@@ -178,13 +205,18 @@ export function HotSearchCard({
           <Spinner />
         </div>
       ) : currentQuery.isError ? (
-        <p className={statusClassName}>热搜加载失败</p>
+        <div className="flex items-center justify-between gap-2 px-2">
+          <p className={statusClassName}>热搜加载失败</p>
+          <Button variant="outline" size="sm" onClick={() => currentQuery.refetch()}>
+            重试
+          </Button>
+        </div>
       ) : items.length === 0 ? (
         <p className={statusClassName}>暂无热搜</p>
       ) : (
         <div
           className={cn(
-            'w-full',
+            'mist-trend-list w-full',
             variant === 'rail' && 'scrollbar-none h-[380px] overflow-x-hidden overflow-y-auto',
           )}
         >

@@ -138,9 +138,10 @@ describe('sortable column canvas', () => {
     expect(document.querySelector('[data-primary-column]')).toHaveStyle({ width: '560px' })
     expect(document.querySelector('[data-primary-column]')).toHaveClass('border-x')
     expect(document.querySelector('[data-primary-column]')).not.toHaveClass('rounded-lg')
-    expect(document.querySelector('[data-column-canvas]')).toHaveClass('xb-column-scroll')
-    expect(document.querySelector('[data-primary-column] .xb-column-scroll')).toBeInTheDocument()
+    expect(document.querySelector('[data-column-canvas]')).toHaveClass('overflow-x-hidden')
+    expect(document.querySelector('[data-primary-column]')).toHaveClass('bg-card')
     expect(screen.queryByRole('button', { name: '向右滚动一列' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '向左滚动一列' })).not.toBeInTheDocument()
   })
 
   it('switches the primary column between document scroll and column scroll as auxiliary columns change', () => {
@@ -227,11 +228,11 @@ describe('sortable column canvas', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '300')
   })
 
-  it('scrolls the canvas by one column from the corner buttons', () => {
+  it('never renders horizontal-scroll corner buttons in the X layout', () => {
     render(
       <SortableColumnCanvas
         auxiliaryColumns={columns}
-        columnWidthPx={420}
+        columnWidthPx={560}
         focusedColumnId={null}
         shouldReduceMotion
         assignMainScrollRef={() => {}}
@@ -241,57 +242,8 @@ describe('sortable column canvas', () => {
       </SortableColumnCanvas>,
     )
 
-    const canvas = document.querySelector<HTMLDivElement>('[data-column-canvas]')!
-    const scrollBy = vi.fn()
-    const scrollTo = vi.fn()
-    canvas.scrollBy = scrollBy
-    canvas.scrollTo = scrollTo
-    const track = canvas.firstElementChild!
-    Array.from(track.children).forEach((item, index) => {
-      item.getBoundingClientRect = () => {
-        const left = 100 + index * 432 - canvas.scrollLeft
-        const width = index === 2 ? 600 : 420
-        return {
-          left,
-          right: left + width,
-          top: 0,
-          bottom: 600,
-          width,
-          height: 600,
-          x: left,
-          y: 0,
-          toJSON: () => {},
-        } as DOMRect
-      }
-    })
-    canvas.getBoundingClientRect = () =>
-      ({
-        left: 100,
-        right: 600,
-        top: 0,
-        bottom: 600,
-        width: 500,
-        height: 600,
-        x: 100,
-        y: 0,
-        toJSON: () => {},
-      }) as DOMRect
-    Object.defineProperties(canvas, {
-      clientWidth: { configurable: true, value: 500 },
-      scrollWidth: { configurable: true, value: 1_300 },
-      scrollLeft: { configurable: true, writable: true, value: 0 },
-    })
-    fireEvent.scroll(canvas)
-
-    expect(screen.getByRole('button', { name: '向左滚动一列' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('button', { name: '向右滚动一列' }))
-    expect(scrollBy).not.toHaveBeenCalled()
-    expect(scrollTo).toHaveBeenCalledWith({ behavior: 'auto', left: 432 })
-
-    canvas.scrollLeft = 800
-    fireEvent.scroll(canvas)
-    fireEvent.click(screen.getByRole('button', { name: '向左滚动一列' }))
-    expect(scrollTo).toHaveBeenLastCalledWith({ behavior: 'auto', left: 0 })
+    expect(screen.queryByRole('button', { name: '向左滚动一列' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '向右滚动一列' })).not.toBeInTheDocument()
   })
 
   it('moves only auxiliary columns without mutating the input', () => {

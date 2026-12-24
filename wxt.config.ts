@@ -44,6 +44,9 @@ export default defineConfig({
       'https://*.sinaimg.cn/*',
       'https://*.sinajs.cn/*',
       'https://*.weibocdn.com/*',
+      // WebIM private messages and the image upload host
+      'https://api.weibo.com/*',
+      'https://picupload.weibo.com/*',
       // m.weibo.cn API for topic search (proxied via background SW)
       'https://m.weibo.cn/*',
       // xb-server rating API

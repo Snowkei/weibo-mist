@@ -35,6 +35,9 @@ interface MineBandItem {
   rank: number
   topic_flag: number
   description: string
+  /** 个别榜单会附带热度字段 */
+  num?: number | string
+  hot_num?: number | string
 }
 
 export interface MineBandPayload {
@@ -160,7 +163,7 @@ export function adaptMineBandResponse(
   return realtime.map((item) => ({
     type,
     word: item.word,
-    num: 0,
+    num: Number(item.hot_num ?? item.num ?? 0) || 0,
     realpos: item.rank,
     labelName: item.icon_desc || item.small_icon_desc || '',
     icon: item.icon_url || null,

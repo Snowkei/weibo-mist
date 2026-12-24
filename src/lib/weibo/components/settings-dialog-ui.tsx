@@ -288,6 +288,10 @@ const SETTING_GROUPS = {
   appearance: new Set([
     'theme',
     'rewriteEnabled',
+    'glassButtons',
+    'backgroundPreset',
+    'backgroundImageUrl',
+    'backgroundIntensity',
     'uiFontSize',
     'contentFontSize',
     'fontWeightClass',
@@ -301,7 +305,6 @@ const SETTING_GROUPS = {
     'darkModeBgColor',
   ]),
   navigation: new Set([
-    'shellLayout',
     'columnWidth',
     'customColumnWidth',
     'showExplore',

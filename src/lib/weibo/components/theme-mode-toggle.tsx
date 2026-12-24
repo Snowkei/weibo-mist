@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { AppTheme } from '@/lib/app-settings'
+import { RailControl } from '@/lib/weibo/components/rail-control'
 
 const THEME_META: Record<AppTheme, { label: string; Icon: typeof SunMoon }> = {
   system: { label: '跟随系统', Icon: SunMoon },
@@ -19,9 +20,11 @@ const THEME_META: Record<AppTheme, { label: string; Icon: typeof SunMoon }> = {
 export function ThemeModeToggle({
   value,
   onChange,
+  rail,
 }: {
   value: AppTheme
   onChange: (theme: AppTheme) => void
+  rail?: { isCollapsed: boolean }
 }) {
   const shouldReduceMotion = useReducedMotion()
   const current = THEME_META[value]
@@ -43,29 +46,39 @@ export function ThemeModeToggle({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          size="icon"
-          variant="secondary"
-          aria-label={`主题模式：${current.label}`}
-          title={`主题模式：${current.label}`}
-        >
-          <span className="relative flex items-center justify-center">
-            <AnimatePresence initial={false} mode="popLayout">
-              <motion.span
-                key={value}
-                className="absolute inset-0 flex items-center justify-center"
-                initial={iconMotion.initial}
-                animate={iconMotion.animate}
-                exit={iconMotion.exit}
-                transition={iconMotion.transition}
-              >
-                <current.Icon />
-              </motion.span>
-            </AnimatePresence>
-          </span>
-          <span className="sr-only">当前主题: {current.label}</span>
-        </Button>
+        {rail ? (
+          <RailControl
+            label="深色模式"
+            isCollapsed={rail.isCollapsed}
+            aria-label={`深色模式：${current.label}`}
+            tooltip={`深色模式：${current.label}`}
+            icon={<current.Icon aria-hidden="true" className="size-4" />}
+          />
+        ) : (
+          <Button
+            type="button"
+            size="icon"
+            variant="secondary"
+            aria-label={`主题模式：${current.label}`}
+            title={`主题模式：${current.label}`}
+          >
+            <span className="relative flex items-center justify-center">
+              <AnimatePresence initial={false} mode="popLayout">
+                <motion.span
+                  key={value}
+                  className="absolute inset-0 flex items-center justify-center"
+                  initial={iconMotion.initial}
+                  animate={iconMotion.animate}
+                  exit={iconMotion.exit}
+                  transition={iconMotion.transition}
+                >
+                  <current.Icon />
+                </motion.span>
+              </AnimatePresence>
+            </span>
+            <span className="sr-only">当前主题: {current.label}</span>
+          </Button>
+        )}
       </DropdownMenuTrigger>
 
       <DropdownMenuContent side="top" align="start" className="w-36">

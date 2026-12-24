@@ -58,7 +58,24 @@ export interface LikeNotification {
   source?: string
 }
 
-export type NotificationItem = MentionNotification | CommentNotification | LikeNotification
+/** Direct message conversation notification (shown in the inbox's default tab) */
+export interface DirectMessageNotification {
+  kind: 'dm'
+  id: string
+  /** Latest message text */
+  text: string
+  /** Sender / conversation partner */
+  user: NotificationAuthor
+  createdAtLabel: string
+  source?: string
+  unread?: number
+}
+
+export type NotificationItem =
+  | MentionNotification
+  | CommentNotification
+  | LikeNotification
+  | DirectMessageNotification
 
 export interface NotificationsPage {
   items: NotificationItem[]

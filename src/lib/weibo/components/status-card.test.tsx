@@ -121,6 +121,7 @@ describe('StatusCard module', () => {
       composeStatus: (item: FeedItem, mode: 'comment' | 'repost') => void
     } = { openStatus: vi.fn(), composeStatus: vi.fn() },
     detail = false,
+    index = 0,
   ) {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -130,7 +131,11 @@ describe('StatusCard module', () => {
         <MemoryRouter>
           <GenImageDialogProvider>
             <StatusCardHostProvider host={host}>
-              {detail ? <DetailStatusCard status={status} /> : <StatusCard status={status} />}
+              {detail ? (
+                <DetailStatusCard status={status} />
+              ) : (
+                <StatusCard status={status} index={index} />
+              )}
             </StatusCardHostProvider>
           </GenImageDialogProvider>
         </MemoryRouter>
@@ -165,6 +170,13 @@ describe('StatusCard module', () => {
   it('keeps a detail status flush with the column', () => {
     renderCard(createStatus('root'), { openStatus: vi.fn(), composeStatus: vi.fn() }, true)
     expect(screen.getByTestId('status-card-body')).toHaveClass('border-x-0', 'bg-transparent')
+  })
+
+  it('caps the entrance stagger slot so later pages stay responsive', () => {
+    renderCard(createStatus('late'), { openStatus: vi.fn(), composeStatus: vi.fn() }, false, 23)
+    expect(screen.getByTestId('status-card-body').style.getPropertyValue('--mist-feed-index')).toBe(
+      '7',
+    )
   })
 
   it('composes against the action target', () => {

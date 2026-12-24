@@ -80,6 +80,13 @@ export function parseWeiboUrl(input: string): WeiboPageDescriptor {
     }
   }
 
+  if (parts[0] === 'chat' && parts[1] === 'inbox') {
+    return {
+      kind: 'notifications',
+      tab: 'dms',
+    }
+  }
+
   if (parts[0] === 'explore') {
     return {
       kind: 'explore',

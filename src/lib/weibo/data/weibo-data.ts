@@ -72,6 +72,7 @@ export {
   destroyFavorite,
   followUser,
   loadComments,
+  loadDirectMessages,
   loadEmoticonConfig,
   loadExploreGroups,
   loadExploreHot,

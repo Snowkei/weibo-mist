@@ -122,7 +122,7 @@ function isHomeTab(value: unknown): value is HomeTab {
 }
 
 function isNotificationTab(value: unknown): value is NotificationTab {
-  return value === 'mentions' || value === 'comments' || value === 'likes'
+  return value === 'mentions' || value === 'comments' || value === 'likes' || value === 'dms'
 }
 
 function isHotSearchType(value: unknown): value is HotSearchType {
@@ -314,7 +314,8 @@ export function columnSourceTitle(source: ColumnSource): string {
       if (!source.tab) return '通知'
       if (source.tab === 'mentions') return '@我'
       if (source.tab === 'comments') return '评论'
-      return '赞'
+      if (source.tab === 'likes') return '赞'
+      return '私信'
     case 'history':
       return '浏览历史'
     case 'hot-search':

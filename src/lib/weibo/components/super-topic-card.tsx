@@ -13,7 +13,7 @@ import { useColumnPageRefresh } from '@/lib/weibo/workspace/column-page-toolbar'
 function SuperTopicItemLink({ item }: { item: SuperTopicItem }) {
   const fallback = item.title.trim().slice(0, 1) || '#'
   const className =
-    'group hover:bg-accent/80 focus-visible:bg-accent/80 focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-lg px-2 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none'
+    'mist-topic-item group hover:bg-accent/80 focus-visible:bg-accent/80 focus-visible:ring-ring/50 flex min-w-0 items-center gap-2 rounded-2xl px-2 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none'
   const content = (
     <>
       <Avatar size="sm">
@@ -72,7 +72,8 @@ export function SuperTopicCard({ className, variant = 'rail' }: SuperTopicCardPr
 
   const shellClassName = cn(
     'flex flex-col',
-    variant === 'rail' && 'gap-2 rounded-xl border bg-card py-2 text-card-foreground',
+    variant === 'rail' &&
+      'mist-topic-card gap-1.5 rounded-2xl border bg-card py-2 text-card-foreground',
     variant === 'column' && 'min-h-0 flex-1',
     className,
   )
@@ -102,6 +103,7 @@ export function SuperTopicCard({ className, variant = 'rail' }: SuperTopicCardPr
             onClick={() => superTopicsQuery.refetch()}
             disabled={superTopicsQuery.isFetching}
             title="刷新超话"
+            className="mist-icon-button rounded-full"
           >
             <RefreshCWIcon className={cn(superTopicsQuery.isFetching && 'animate-spin')} />
           </Button>

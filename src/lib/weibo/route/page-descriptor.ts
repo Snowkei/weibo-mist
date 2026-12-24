@@ -1,4 +1,4 @@
-export type NotificationTab = 'mentions' | 'comments' | 'likes'
+export type NotificationTab = 'mentions' | 'comments' | 'likes' | 'dms'
 
 export type WeiboPageDescriptor =
   | {

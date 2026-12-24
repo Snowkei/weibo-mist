@@ -1,0 +1,221 @@
+import type { DirectMessageNotification, NotificationsPage } from '@/lib/weibo/models/notification'
+import { mweiboFetch } from '@/lib/weibo/services/m-weibo-client'
+
+type UnknownRecord = Record<string, unknown>
+
+const DM_RECENT_MESSAGES_URL =
+  'https://api.weibo.com/webim/2/direct_messages/recent_messages.json?source=209678993'
+
+function asRecord(value: unknown): UnknownRecord | null {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? (value as UnknownRecord)
+    : null
+}
+
+function textField(record: UnknownRecord, keys: string[]): string {
+  for (const key of keys) {
+    const value = record[key]
+    if (typeof value === 'string' && value.trim()) return value.trim()
+    if (typeof value === 'number' && Number.isFinite(value)) return String(value)
+  }
+  return ''
+}
+
+function looksLikeMessage(record: UnknownRecord): boolean {
+  return Boolean(
+    textField(record, [
+      'text',
+      'text_raw',
+      'content',
+      'message',
+      'msg',
+      'body',
+      'last_message',
+      'last_msg',
+      'latest_message',
+      'message_text',
+      'id',
+      'idstr',
+      'mid',
+    ]),
+  )
+}
+
+/** Weibo has changed this payload shape several times; find the message array without relying on one wrapper. */
+export function findDirectMessageEntries(payload: unknown): UnknownRecord[] {
+  const root = asRecord(payload)
+  if (!root) return []
+
+  const preferredKeys = [
+    'dm_list',
+    'direct_messages',
+    'recent_messages',
+    'messages',
+    'msg_list',
+    'conversations',
+    'conversation_list',
+    'contacts',
+    'list',
+    'items',
+  ]
+  const seen = new Set<unknown>()
+  const queue: Array<{ value: unknown; depth: number }> = [{ value: root, depth: 0 }]
+
+  while (queue.length > 0) {
+    const { value, depth } = queue.shift()!
+    if (depth > 6 || value === null || typeof value !== 'object' || seen.has(value)) continue
+    seen.add(value)
+
+    if (Array.isArray(value)) {
+      const records = value.map(asRecord).filter((item): item is UnknownRecord => item !== null)
+      const messages = records.filter(looksLikeMessage)
+      if (messages.length > 0) return messages
+      // A list of conversation objects can wrap the latest message in `last_message` etc.
+      const wrapped = records.filter((record) =>
+        ['last_message', 'last_msg', 'latest_message', 'message', 'lastMessage'].some((key) =>
+          asRecord(record[key]),
+        ),
+      )
+      if (wrapped.length > 0) return wrapped
+      continue
+    }
+
+    const record = value as UnknownRecord
+    for (const key of preferredKeys) {
+      const child = record[key]
+      if (child !== undefined) queue.push({ value: child, depth: depth + 1 })
+    }
+    for (const [key, child] of Object.entries(record)) {
+      if (preferredKeys.includes(key)) continue
+      if (child && typeof child === 'object') queue.push({ value: child, depth: depth + 1 })
+    }
+  }
+  return []
+}
+
+function adaptDmUser(raw: unknown): DirectMessageNotification['user'] {
+  const record = asRecord(raw) ?? {}
+  const id = textField(record, ['idstr', 'id', 'uid', 'user_id', 'userId']) || '0'
+  const name =
+    textField(record, [
+      'screen_name',
+      'name',
+      'nickname',
+      'nick',
+      'user_name',
+      'userName',
+      'remark',
+    ]) || '微博用户'
+  const avatar =
+    textField(record, [
+      'profile_image_url',
+      'avatar_large',
+      'avatar_hd',
+      'avatar_url',
+      'avatar',
+      'portrait',
+      'head_url',
+    ]) || null
+  return {
+    id,
+    name,
+    avatarUrl: avatar ?? undefined,
+    verified: record.verified === true || record.verified === 1,
+  } as DirectMessageNotification['user']
+}
+
+function formatCreatedAt(raw: unknown): string {
+  if (typeof raw === 'string' && raw.trim()) {
+    if (/^\d{10,13}$/.test(raw.trim())) return formatCreatedAt(Number(raw.trim()))
+    return raw.trim()
+  }
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) return ''
+  const ms = raw < 10_000_000_000 ? raw * 1000 : raw
+  const date = new Date(ms)
+  if (Number.isNaN(date.getTime())) return ''
+  const now = Date.now()
+  const diff = Math.max(0, now - ms)
+  if (diff < 60_000) return '刚刚'
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前`
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前`
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getMonth() + 1}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
+}
+
+function pickDmSender(item: UnknownRecord, myUid?: string): unknown {
+  const sender = item.sender ?? item.from_user ?? item.fromUser ?? item.user ?? item.user_info
+  const recipient = item.recipient ?? item.to_user ?? item.receiver ?? item.to_user_info
+  const senderRecord = asRecord(sender)
+  const senderId = senderRecord ? textField(senderRecord, ['idstr', 'id', 'uid']) : ''
+  if (myUid && senderId && senderId === myUid && recipient) return recipient
+  return sender ?? recipient ?? item.sender_info ?? item.contact ?? item.user
+}
+
+export function adaptDirectMessagesResponse(payload: unknown, myUid?: string): NotificationsPage {
+  const entries = findDirectMessageEntries(payload)
+  const items: DirectMessageNotification[] = []
+  const seenIds = new Set<string>()
+
+  entries.forEach((item, index) => {
+    const wrapped = asRecord(
+      item.last_message ?? item.last_msg ?? item.latest_message ?? item.message ?? item.lastMessage,
+    )
+    const message = wrapped ? { ...item, ...wrapped } : item
+    const userRaw = pickDmSender(message, myUid) ?? pickDmSender(item, myUid)
+    const user = adaptDmUser(userRaw)
+    const text = textField(message, [
+      'text',
+      'text_raw',
+      'content',
+      'message',
+      'msg',
+      'body',
+      'message_text',
+    ])
+    const rawId =
+      textField(message, ['idstr', 'mid', 'id', 'msg_id', 'message_id', 'conversation_id']) ||
+      textField(item, ['conversation_id', 'idstr', 'id', 'uid', 'user_id'])
+    const idBase = rawId || `${user.id}-${text.slice(0, 24)}-${index}`
+    let id = `dm-${idBase}`
+    let suffix = 1
+    while (seenIds.has(id)) id = `dm-${idBase}-${suffix++}`
+    seenIds.add(id)
+
+    const createdAtLabel = formatCreatedAt(
+      message.created_at ?? message.createdAt ?? message.timestamp ?? message.time ?? message.date,
+    )
+    const unread = Number(
+      message.unread ?? message.unread_count ?? item.unread_count ?? item.unread,
+    )
+    items.push({
+      kind: 'dm',
+      id,
+      text: text || '（图片或表情消息）',
+      user,
+      createdAtLabel,
+      source: textField(message, ['source', 'from_source']) || '私信',
+      unread: Number.isFinite(unread) ? unread : 0,
+    })
+  })
+
+  const root = asRecord(payload)
+  const data = asRecord(root?.data)
+  const nextCursorValue = data?.next_cursor ?? root?.next_cursor
+  return {
+    items,
+    nextCursor: typeof nextCursorValue === 'string' && nextCursorValue ? nextCursorValue : null,
+  }
+}
+
+export async function loadDirectMessages(cursor?: string | null): Promise<NotificationsPage> {
+  if (cursor) {
+    // The recent-message endpoint is a snapshot; older cursors are not part of its contract.
+    return { items: [], nextCursor: null }
+  }
+  const payload = await mweiboFetch<unknown>(DM_RECENT_MESSAGES_URL)
+  const root = asRecord(payload)
+  if (root && (root.error_code || root.error)) {
+    throw new Error(textField(root, ['error', 'msg', 'message']) || '私信加载失败')
+  }
+  return adaptDirectMessagesResponse(payload)
+}

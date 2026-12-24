@@ -175,7 +175,7 @@ describe('AppShell', () => {
     getAppSettingsStore().setState({
       navigation: {
         ...getAppSettingsStore().getState().navigation,
-        shellLayout: 'threads',
+        shellLayout: 'x',
         columnWidth: 'custom',
         customColumnWidth: 500,
       },
@@ -196,10 +196,7 @@ describe('AppShell', () => {
     expect(screen.getByRole('button', { name: '列管理' })).toBeInTheDocument()
     expect(screen.queryByRole('menuitem', { name: '删除列' })).not.toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '正在关注', level: 1 })).toBeInTheDocument()
-    expect(document.querySelector('[data-column-canvas]')).toHaveClass(
-      'overflow-x-auto',
-      'xb-column-scroll',
-    )
+    expect(document.querySelector('[data-column-canvas]')).toHaveClass('overflow-x-hidden')
     expect(document.querySelector('[data-primary-column] .xb-column-scroll')).toBeInTheDocument()
     expect(
       document.querySelector('[data-auxiliary-column="following-column"] .xb-column-scroll'),

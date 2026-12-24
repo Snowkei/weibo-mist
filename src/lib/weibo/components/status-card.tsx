@@ -10,6 +10,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type CSSProperties,
   type ReactNode,
   type KeyboardEvent,
   type MouseEvent,
@@ -97,6 +98,7 @@ function useStatusCardHost() {
 
 interface StatusCardController {
   surface: StatusFeedSurface
+  entryIndex: number
   onRootDeleted?: () => void
   host: StatusCardHost
   feedInteractionMode: FeedInteractionMode
@@ -132,8 +134,15 @@ function useStatusCardController() {
   return controller
 }
 
-export const StatusCard = memo(function StatusCard({ status }: { status: FeedItem }) {
-  return <StatusCardRoot status={status} surface="timeline" />
+export const StatusCard = memo(function StatusCard({
+  status,
+  index = 0,
+}: {
+  status: FeedItem
+  /** 渲染批次里的位置；仅用于首屏卡片错峰入场，不影响虚拟列表或交互。 */
+  index?: number
+}) {
+  return <StatusCardRoot status={status} surface="timeline" entryIndex={index} />
 })
 
 export const DetailStatusCard = memo(function DetailStatusCard({ status }: { status: FeedItem }) {
@@ -146,10 +155,12 @@ function StatusCardRoot({
   status,
   surface,
   onRootDeleted,
+  entryIndex = 0,
 }: {
   status: FeedItem
   surface: StatusFeedSurface
   onRootDeleted?: () => void
+  entryIndex?: number
 }) {
   const host = useStatusCardHost()
   const {
@@ -258,6 +269,7 @@ function StatusCardRoot({
   const controller = useMemo<StatusCardController>(
     () => ({
       surface,
+      entryIndex,
       onRootDeleted,
       host,
       feedInteractionMode,
@@ -294,6 +306,7 @@ function StatusCardRoot({
     }),
     [
       surface,
+      entryIndex,
       onRootDeleted,
       host,
       feedInteractionMode,
@@ -601,6 +614,13 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
         )}
         data-testid="status-card-body"
         data-status-card-role={role}
+        style={
+          role === 'root'
+            ? ({
+                '--mist-feed-index': Math.min(Math.max(controller.entryIndex, 0), 7),
+              } as CSSProperties)
+            : undefined
+        }
         onMouseDown={handleCardMouseDown}
         onMouseUp={handleCardMouseUp}
         onClick={handleCardClick}

@@ -74,6 +74,14 @@ describe('HotSearchCard topic links', () => {
     expect(link.closest('[data-slot="card"]')).toBeNull()
   })
 
+  it('shows each topic heat next to its word', async () => {
+    renderCard('rail')
+
+    const badge = await screen.findByTitle('热度 1')
+    expect(badge).toHaveTextContent('1')
+    expect(badge.closest('a')).toHaveAccessibleName(/测试话题.*1/)
+  })
+
   it('opens weibo search when xb topic pages are disabled', async () => {
     getAppSettingsStore().setState({
       features: { ...getAppSettingsStore().getState().features, xbTopicPage: false },

@@ -94,9 +94,9 @@ export function InfiniteFeedList({
         {!isLoading && showFeed ? (
           items.length > 0 ? (
             <div className="flex flex-col gap-3">
-              {items.map((item) => (
+              {items.map((item, index) => (
                 <div key={item.id} data-feed-id={item.id}>
-                  <StatusCard status={item} />
+                  <StatusCard status={item} index={index % 8} />
                 </div>
               ))}
             </div>

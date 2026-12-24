@@ -13,12 +13,14 @@ import type { NotificationItem } from '@/lib/weibo/models/notification'
 import type { NotificationTab } from '@/lib/weibo/route/page-descriptor'
 
 const NOTIFICATION_OPTIONS: TimelineTopBarOption[] = [
+  { value: 'dms', label: '私信' },
   { value: 'mentions', label: '@我' },
   { value: 'comments', label: '评论' },
   { value: 'likes', label: '赞' },
 ]
 
 const TAB_ROUTES: Record<NotificationTab, string> = {
+  dms: '/chat/inbox',
   mentions: '/at/weibo',
   comments: '/comment/inbox',
   likes: '/like/inbox',
@@ -104,7 +106,7 @@ export function NotificationsPage({ source }: { source?: { tab: NotificationTab 
   const runtime = usePageRuntime()
   const page = runtime.page
   const rewriteEnabled = useAppSettings((s) => s.appearance.rewriteEnabled)
-  const activeTab = source?.tab ?? (page.kind === 'notifications' ? page.tab : 'mentions')
+  const activeTab = source?.tab ?? (page.kind === 'notifications' ? page.tab : 'dms')
   const isEnabled = rewriteEnabled && (source !== undefined || page.kind === 'notifications')
 
   const handleTabChange = (tab: string) => {
@@ -118,6 +120,10 @@ export function NotificationsPage({ source }: { source?: { tab: NotificationTab 
   const notificationsQuery = useInfiniteQuery({
     queryKey: ['weibo', 'notifications', activeTab],
     queryFn: async ({ pageParam }) => {
+      if (activeTab === 'dms') {
+        const { loadDirectMessages } = await import('@/lib/weibo/data/weibo-data')
+        return loadDirectMessages(pageParam)
+      }
       if (activeTab === 'mentions') {
         const { loadMentions } = await import('@/lib/weibo/data/weibo-data')
         return loadMentions(pageParam)
@@ -156,7 +162,7 @@ export function NotificationsPage({ source }: { source?: { tab: NotificationTab 
   const errorMessage =
     notificationsQuery.error instanceof Error ? notificationsQuery.error.message : null
   const activeTitle =
-    NOTIFICATION_OPTIONS.find((option) => option.value === activeTab)?.label ?? '@我'
+    NOTIFICATION_OPTIONS.find((option) => option.value === activeTab)?.label ?? '私信'
 
   return (
     <div className="flex flex-col">
@@ -180,11 +186,13 @@ export function NotificationsPage({ source }: { source?: { tab: NotificationTab 
           onRefetch={() => void notificationsQuery.refetch()}
           scrollRootRef={runtime.scrollRootRef}
           emptyLabel={
-            activeTab === 'mentions'
-              ? '暂无@内容'
-              : activeTab === 'comments'
-                ? '暂无评论'
-                : '暂无赞'
+            activeTab === 'dms'
+              ? '暂无私信'
+              : activeTab === 'mentions'
+                ? '暂无@内容'
+                : activeTab === 'comments'
+                  ? '暂无评论'
+                  : '暂无赞'
           }
         />
       </div>

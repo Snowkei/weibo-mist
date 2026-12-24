@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { Maximize2, Minimize2, Sparkles, Zap } from 'lucide-react'
 import { useReducedMotion } from 'motion/react'
 import type { KeyboardEvent, MouseEvent } from 'react'
-import type { ReactNode } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation } from 'react-router'
 
@@ -11,6 +11,7 @@ import { useAppSettings } from '@/lib/app-settings-store'
 export { useAppShellContext } from '@/lib/weibo/app/app-shell-context'
 import { resolveColumnWidthPx } from '@/lib/weibo/app/column-width'
 import { ImmersiveHeaderHiddenContext } from '@/lib/weibo/app/immersive-header'
+import { BackToTopButton } from '@/lib/weibo/components/back-to-top-button'
 import { NavigationRail } from '@/lib/weibo/components/navigation-rail'
 import { RightRail } from '@/lib/weibo/components/right-rail'
 import {
@@ -156,7 +157,10 @@ export function ShellFrame({
   const columnWidthPx = useAppSettings((state) =>
     resolveColumnWidthPx(state.navigation.columnWidth, state.navigation.customColumnWidth),
   )
-  const shellLayout = useAppSettings((state) => state.navigation.shellLayout)
+  const glassButtons = useAppSettings((state) => state.appearance.glassButtons)
+  const backgroundPreset = useAppSettings((state) => state.appearance.backgroundPreset)
+  const backgroundImageUrl = useAppSettings((state) => state.appearance.backgroundImageUrl)
+  const backgroundIntensity = useAppSettings((state) => state.appearance.backgroundIntensity)
   const navigationRail = (
     <NavigationRail
       pageKind={pageKind}
@@ -291,8 +295,20 @@ export function ShellFrame({
     <ImmersiveHeaderHiddenContext.Provider value={false}>
       <div
         ref={workspaceRef}
+        data-mist-workspace
+        data-glass-buttons={glassButtons ? 'on' : 'off'}
+        data-bg-preset={backgroundPreset}
+        data-bg-custom={backgroundImageUrl.trim() ? 'true' : 'false'}
+        style={
+          {
+            '--mist-bg-intensity': String(backgroundIntensity / 100),
+            ...(backgroundImageUrl.trim()
+              ? { '--mist-bg-image': `url(${JSON.stringify(backgroundImageUrl.trim())})` }
+              : {}),
+          } as CSSProperties
+        }
         className={cn(
-          'bg-background text-foreground flex',
+          'bg-background text-foreground mist-workspace relative isolate flex',
           useDocumentScroll ? 'min-h-screen overflow-x-clip' : 'h-screen overflow-hidden',
         )}
       >
@@ -306,25 +322,17 @@ export function ShellFrame({
         >
           跳到主要内容
         </a>
-        {shellLayout === 'threads' ? (
-          <div className={cn('h-screen shrink-0', useDocumentScroll && 'sticky top-0 self-start')}>
-            {navigationRail}
-          </div>
-        ) : null}
         <SortableColumnCanvas
           auxiliaryColumns={auxiliaryColumns}
-          shellLayout={shellLayout}
           leading={
-            shellLayout === 'x' ? (
-              <div
-                className={cn(
-                  'shrink-0',
-                  useDocumentScroll ? 'sticky top-0 h-screen self-start' : 'h-full',
-                )}
-              >
-                {navigationRail}
-              </div>
-            ) : null
+            <div
+              className={cn(
+                'shrink-0',
+                useDocumentScroll ? 'sticky top-0 h-screen self-start' : 'h-full',
+              )}
+            >
+              {navigationRail}
+            </div>
           }
           columnWidthPx={columnWidthPx}
           focusedColumnId={focusedColumnId ?? null}
@@ -338,7 +346,7 @@ export function ShellFrame({
           onMainWidthChange={onMainWidthChange}
           onRemoveColumn={onRemoveAuxiliaryColumn}
           trailing={
-            shellLayout === 'x' && auxiliaryColumns.length === 0 ? (
+            auxiliaryColumns.length === 0 ? (
               <div className="sticky top-0 hidden h-screen w-[350px] shrink-0 self-start overflow-x-hidden overflow-y-auto min-[1180px]:block">
                 <RightRail />
               </div>
@@ -347,6 +355,7 @@ export function ShellFrame({
         >
           {children}
         </SortableColumnCanvas>
+        <BackToTopButton />
       </div>
     </ImmersiveHeaderHiddenContext.Provider>
   )

@@ -138,23 +138,53 @@ export async function submitComposeAction(input: SubmitComposeInput): Promise<vo
 
 interface PublishStatusResponse {
   ok?: number
+  result?: boolean
+  code?: string | number
   msg?: string
   message?: string
-  id?: string
+  data?: unknown
+  id?: string | number
   mid?: string
 }
 
-export async function publishWeiboStatus(content: string): Promise<void> {
-  const response = await wbPostForm<PublishStatusResponse>(WEIBO_ENDPOINTS.statusUpdate, {
+export interface StatusImageAttachment {
+  pid: string
+  type?: string
+}
+
+export interface PublishStatusOptions {
+  images?: StatusImageAttachment[]
+}
+
+/** Publish a status. Without text, Weibo allows an image-only post when `images` is supplied. */
+export async function publishWeiboStatus(
+  content: string,
+  options: PublishStatusOptions = {},
+): Promise<void> {
+  const payload: Record<string, string> = {
     content,
     visible: '0',
     share_id: '',
     vote: '',
     media: '',
     fp: '',
-  })
+  }
+  const images = options.images ?? []
+  if (images.length > 0) {
+    // Same wire shape as weibo.com: pic_id is a JSON string, not a flat pid list.
+    payload.pic_id = JSON.stringify(
+      images.map((image) => ({ type: image.type || 'image/jpeg', pid: image.pid })),
+    )
+    payload.need_transcode = '1'
+  }
 
-  if (response.ok !== 1) {
+  const response = await wbPostForm<PublishStatusResponse>(WEIBO_ENDPOINTS.statusUpdate, payload)
+  const succeeded =
+    response.ok === 1 ||
+    response.result === true ||
+    response.data != null ||
+    Boolean(response.id || response.mid)
+  if (!succeeded) {
     throw new Error(response.msg || response.message || '发布失败，请稍后再试')
   }
 }

@@ -1,5 +1,6 @@
 import { cn } from 'cn'
 import { ArrowLeft, Check, ChevronDown } from 'lucide-react'
+import { motion, useReducedMotion } from 'motion/react'
 import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -62,13 +63,14 @@ export function HomeTimelineHeader({
 }: HomeTimelineHeaderProps) {
   const runtime = usePageRuntime()
   const columnControls = useColumnControls()
+  const shouldReduceMotion = useReducedMotion()
   const headerClassName = useImmersiveHeaderClassName(
-    'bg-background/82 border-border/65 sticky top-0 z-50 border-b backdrop-blur-2xl backdrop-saturate-150',
+    'bg-card/75 border-border/65 sticky top-0 z-50 border-b backdrop-blur-2xl backdrop-saturate-150',
   )
 
   return (
     <ColumnToolbarDragRegion>
-      <header className={headerClassName}>
+      <header className={cn('mist-page-header', headerClassName)} data-mist-page-header>
         <h1 className="sr-only">{activeTitle}</h1>
         <div className="flex h-[52px] items-center justify-between gap-2 px-3">
           <div className="flex min-w-0 items-center gap-0.5">
@@ -127,22 +129,26 @@ export function HomeTimelineHeader({
                     onChange(tab.value)
                   }}
                   className={cn(
-                    'group relative flex h-11 min-w-0 flex-1 items-center justify-center px-1 text-[14px] transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none',
+                    'mist-tab group relative flex h-11 min-w-0 flex-1 items-center justify-center px-1 text-[14px] transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none',
                     isActive
                       ? 'text-foreground font-semibold'
                       : 'text-muted-foreground hover:text-foreground font-medium',
                   )}
                 >
-                  <span className="truncate">{tab.label}</span>
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'absolute bottom-0 h-[3px] w-12 rounded-full transition-all duration-200 ease-out',
-                      isActive
-                        ? 'scale-x-100 bg-[#0071e3] opacity-100 dark:bg-[#0a84ff]'
-                        : 'scale-x-50 bg-foreground opacity-0 group-hover:opacity-25',
-                    )}
-                  />
+                  <span className="relative z-[1] truncate">{tab.label}</span>
+                  {isActive ? (
+                    <motion.span
+                      aria-hidden="true"
+                      layoutId={shouldReduceMotion ? undefined : 'mist-home-active-tab'}
+                      className="mist-tab-underline absolute bottom-0 z-[1] h-[3px] w-10 rounded-full"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36, mass: 0.7 }}
+                    />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="mist-tab-underline absolute bottom-0 h-[3px] w-6 origin-center scale-x-50 rounded-full opacity-0 transition-all duration-200 ease-out group-hover:scale-x-75 group-hover:opacity-25"
+                    />
+                  )}
                 </button>
               )
             })}

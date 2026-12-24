@@ -1,13 +1,7 @@
 import { useMediaQuery } from '@reactuses/core'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import {
-  ArrowUpRightIcon,
-  ChevronsLeftIcon,
-  ChevronsRightIcon,
-  Columns3,
-  Pencil,
-} from 'lucide-react'
+import { ChevronsLeftIcon, ChevronsRightIcon, Columns3, Pencil, Zap } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
@@ -20,13 +14,14 @@ import { CogIcon } from '@/components/ui/cog'
 import { CompassIcon } from '@/components/ui/compass'
 import { HistoryIcon } from '@/components/ui/history'
 import { HomeIcon } from '@/components/ui/home'
-import { MessageSquareMoreIcon } from '@/components/ui/message-square-more'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { UserIcon } from '@/components/ui/user'
 import { ZapOffIcon } from '@/components/ui/zap-off'
 import type { AppTheme } from '@/lib/app-settings'
 import { useAppSettings, useShallow } from '@/lib/app-settings-store'
+import { RailControl } from '@/lib/weibo/components/rail-control'
 import { ThemeModeToggle } from '@/lib/weibo/components/theme-mode-toggle'
+import { UnreadBadge } from '@/lib/weibo/components/unread-badge'
 import {
   hasDmBadge,
   hasNotificationBadge,
@@ -48,7 +43,7 @@ function NavButton({
   to,
   isExternal,
   variant,
-  showBadge,
+  unreadCount = 0,
   disabled,
   pressable = false,
 }: {
@@ -62,60 +57,77 @@ function NavButton({
   to?: string
   isExternal?: boolean
   variant?: React.ComponentProps<typeof Button>['variant']
-  showBadge?: boolean
+  unreadCount?: number
   disabled?: boolean
   pressable?: boolean
 }) {
-  const buttonVariant = variant ?? (isActive ? 'secondary' : 'ghost')
-  const accessibleLabel = showBadge ? `${ariaLabel}，有未读` : ariaLabel
+  const shouldReduceMotion = useReducedMotion()
+  const hasUnread = Number.isFinite(unreadCount) && unreadCount > 0
+  const accessibleLabel = hasUnread ? `${ariaLabel}，有未读` : ariaLabel
   const size = showLabel ? 'default' : 'icon'
   const sharedClassName = cn(
-    showBadge && 'relative',
-    'h-11 gap-3 rounded-full',
+    'mist-nav-item relative isolate h-11 gap-3 rounded-full',
     showLabel ? 'w-full justify-start px-3.5 text-[15px] font-medium' : 'size-11',
-    variant === 'default' && 'shadow-[0_1px_2px_rgba(0,0,0,0.12)]',
-    isActive && 'bg-secondary text-foreground font-semibold',
+    variant === 'default' && 'mist-primary-action',
+    isActive && 'text-foreground font-semibold',
     pressable && 'active:scale-[0.96]',
   )
-  const badge = showBadge ? (
-    <span
-      aria-hidden="true"
-      className="bg-destructive absolute top-1 right-1 size-2 rounded-full"
-    />
-  ) : null
+  const content = (
+    <>
+      {isActive ? (
+        <motion.span
+          aria-hidden="true"
+          className="mist-nav-active-pill pointer-events-none absolute inset-0 z-0 rounded-full"
+          layoutId="mist-nav-active-pill"
+          transition={
+            shouldReduceMotion
+              ? { duration: 0 }
+              : { type: 'spring', stiffness: 420, damping: 34, mass: 0.72 }
+          }
+        />
+      ) : null}
+      <span
+        className={cn(
+          'mist-nav-icon relative z-[1] inline-flex shrink-0 items-center justify-center',
+          showLabel ? 'size-5' : 'size-full',
+        )}
+      >
+        {children}
+        <UnreadBadge count={unreadCount} />
+      </span>
+      {showLabel ? <NavLabel label={label} /> : null}
+    </>
+  )
+  const linkProps = {
+    'aria-label': hasUnread || disabled || !showLabel ? accessibleLabel : undefined,
+    'aria-current': isActive ? ('page' as const) : undefined,
+  }
+
   const button = href ? (
     <a
       href={href}
       target={isExternal ? '_blank' : undefined}
       rel={isExternal ? 'noopener noreferrer' : undefined}
-      aria-label={showBadge || disabled || !showLabel ? accessibleLabel : undefined}
-      aria-current={isActive ? 'page' : undefined}
-      className={cn(buttonVariants({ variant: buttonVariant, size }), sharedClassName)}
+      {...linkProps}
+      className={cn(buttonVariants({ variant: variant ?? 'ghost', size }), sharedClassName)}
       onClick={onClick}
     >
-      {children}
-      {showLabel ? <NavLabel label={label} /> : null}
-      {badge}
-      {showBadge && showLabel && <span className="sr-only">，有未读</span>}
+      {content}
     </a>
   ) : to && !disabled ? (
     <Link
       to={to}
-      aria-label={showBadge || disabled || !showLabel ? accessibleLabel : undefined}
-      aria-current={isActive ? 'page' : undefined}
-      className={cn(buttonVariants({ variant: buttonVariant, size }), sharedClassName)}
+      {...linkProps}
+      className={cn(buttonVariants({ variant: variant ?? 'ghost', size }), sharedClassName)}
       onClick={onClick}
     >
-      {children}
-      {showLabel ? <NavLabel label={label} /> : null}
-      {badge}
-      {showBadge && showLabel && <span className="sr-only">，有未读</span>}
+      {content}
     </Link>
   ) : (
     <Button
       type="button"
-      variant={buttonVariant}
-      aria-label={showBadge || disabled || !showLabel ? accessibleLabel : undefined}
+      variant={variant ?? 'ghost'}
+      aria-label={hasUnread || disabled || !showLabel ? accessibleLabel : undefined}
       aria-current={isActive ? 'page' : undefined}
       className={sharedClassName}
       onClick={onClick}
@@ -123,10 +135,7 @@ function NavButton({
       disabled={disabled}
       static={!pressable}
     >
-      {children}
-      {showLabel ? <NavLabel label={label} /> : null}
-      {badge}
-      {showBadge && showLabel && <span className="sr-only">，有未读</span>}
+      {content}
     </Button>
   )
 
@@ -146,60 +155,12 @@ function NavLabel({ label }: { label: React.ReactNode }) {
   return (
     <motion.span
       animate={{ opacity: 1 }}
-      className="min-w-0 flex-1 truncate text-left"
+      className="pointer-events-none min-w-0 flex-1 truncate text-left select-none"
       initial={shouldReduceMotion ? false : { opacity: 0 }}
       transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.16, ease: railEase }}
     >
       {label}
     </motion.span>
-  )
-}
-
-function RailControl({
-  label,
-  isCollapsed,
-  tooltip,
-  children,
-}: {
-  label: string
-  isCollapsed: boolean
-  tooltip?: string
-  children: React.ReactNode
-}) {
-  const shouldReduceMotion = useReducedMotion()
-  const row = (
-    <div
-      className={cn(
-        'relative flex h-8 items-center',
-        isCollapsed ? 'justify-center' : 'justify-end',
-      )}
-    >
-      <motion.span
-        aria-hidden={isCollapsed}
-        animate={{ opacity: isCollapsed ? 0 : 1 }}
-        className="text-muted-foreground pointer-events-none absolute inset-y-0 right-11 left-0 flex items-center truncate text-xs font-medium"
-        initial={false}
-        transition={
-          shouldReduceMotion
-            ? { duration: 0 }
-            : { duration: isCollapsed ? 0.1 : 0.16, ease: railEase, delay: isCollapsed ? 0 : 0.06 }
-        }
-      >
-        {label}
-      </motion.span>
-      {children}
-    </div>
-  )
-
-  if (!isCollapsed) return row
-
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <div>{row}</div>
-      </TooltipTrigger>
-      <TooltipContent side="right">{tooltip ?? label}</TooltipContent>
-    </Tooltip>
   )
 }
 
@@ -282,6 +243,13 @@ export function NavigationRail({
   })
   const showNotificationBadge = unreadCounts ? hasNotificationBadge(unreadCounts) : false
   const showDmBadge = unreadCounts ? hasDmBadge(unreadCounts) : false
+  const unreadTotal =
+    showNotificationBadge || showDmBadge
+      ? Math.max(0, unreadCounts?.mentions ?? 0) +
+        Math.max(0, unreadCounts?.comments ?? 0) +
+        Math.max(0, unreadCounts?.likes ?? 0) +
+        Math.max(0, unreadCounts?.dm ?? 0)
+      : 0
 
   return (
     <TooltipProvider>
@@ -290,7 +258,7 @@ export function NavigationRail({
         animate={isXl && !shouldReduceMotion ? { width: isCollapsed ? 56 : 204 } : undefined}
         transition={{ duration: 0.24, ease: railEase }}
         className={cn(
-          'scrollbar-none flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto bg-background/80 py-3 backdrop-blur-[2px] md:py-4 xl:py-5',
+          'mist-nav-rail scrollbar-none flex h-full min-h-0 flex-col overflow-x-hidden overflow-y-auto bg-card/70 py-3 backdrop-blur-2xl backdrop-saturate-150 md:py-4 xl:py-5',
           isCollapsed && 'items-center',
           isXl ? 'px-3' : isCollapsed ? 'w-10 px-1 md:w-14' : 'w-[204px] px-3',
         )}
@@ -301,7 +269,7 @@ export function NavigationRail({
             to="/"
             aria-label="返回主页"
             className={cn(
-              'focus-visible:ring-ring/50 rounded-2xl transition-opacity duration-150 ease-out hover:opacity-90 focus-visible:ring-3 focus-visible:outline-none',
+              'mist-brand-lockup focus-visible:ring-ring/50 rounded-2xl transition-opacity duration-150 ease-out hover:opacity-90 focus-visible:ring-3 focus-visible:outline-none',
               isCollapsed ? 'p-1' : 'flex items-center gap-2.5 px-1.5 py-1',
             )}
             onClick={onPrimaryNavigate}
@@ -389,38 +357,17 @@ export function NavigationRail({
               </NavButton>
             )}
 
-            {showNotifications && (
+            {(showNotifications || showDMs) && (
               <NavButton
                 label="通知"
                 ariaLabel="通知"
                 showLabel={!isCollapsed}
                 isActive={pageKind === 'notifications'}
-                showBadge={showNotificationBadge}
-                to="/at/weibo"
+                unreadCount={unreadTotal}
+                to="/chat/inbox"
                 onClick={onPrimaryNavigate}
               >
                 <BellIcon aria-hidden="true" data-icon={isCollapsed ? undefined : 'inline-start'} />
-              </NavButton>
-            )}
-
-            {showDMs && (
-              <NavButton
-                label={
-                  <span className="flex items-center gap-1">
-                    私信
-                    <ArrowUpRightIcon className="size-[1em]" />
-                  </span>
-                }
-                ariaLabel="私信"
-                showLabel={!isCollapsed}
-                href="https://api.weibo.com/chat"
-                isExternal
-                showBadge={showDmBadge}
-              >
-                <MessageSquareMoreIcon
-                  aria-hidden="true"
-                  data-icon={isCollapsed ? undefined : 'inline-start'}
-                />
               </NavButton>
             )}
 
@@ -461,77 +408,60 @@ export function NavigationRail({
           >
             <div
               className={cn(
-                'border-border/60 flex flex-col gap-1 border-t pt-3',
+                'mist-rail-divider border-border/60 flex flex-col gap-1 border-t pt-3',
                 isCollapsed && 'items-center',
               )}
             >
               {onColumnPickerOpen ? (
-                <RailControl label="列管理" isCollapsed={isCollapsed}>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="text-muted-foreground hover:text-foreground rounded-full"
-                    aria-label="列管理"
-                    onClick={onColumnPickerOpen}
-                  >
-                    <Columns3 aria-hidden="true" />
-                  </Button>
-                </RailControl>
+                <RailControl
+                  label="列管理"
+                  isCollapsed={isCollapsed}
+                  icon={<Columns3 aria-hidden="true" className="size-4" />}
+                  tooltip="列管理"
+                  onClick={onColumnPickerOpen}
+                />
               ) : null}
 
-              <RailControl label="设置" isCollapsed={isCollapsed}>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-foreground rounded-full"
-                  aria-label="设置"
-                  onClick={onSettingsOpen}
-                >
-                  <CogIcon aria-hidden="true" />
-                </Button>
-              </RailControl>
+              <RailControl
+                label="设置"
+                isCollapsed={isCollapsed}
+                icon={<CogIcon aria-hidden="true" className="size-4" />}
+                tooltip="设置"
+                onClick={onSettingsOpen}
+              />
 
-              <RailControl label="返回原模式" isCollapsed={isCollapsed}>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-foreground rounded-full"
-                  onClick={() => onRewriteEnabledChange(!rewriteEnabled)}
-                  aria-pressed={rewriteEnabled}
-                  aria-label="切换 Mist 重写"
-                >
-                  <ZapOffIcon aria-hidden="true" />
-                </Button>
-              </RailControl>
+              <RailControl
+                label={rewriteEnabled ? '返回原模式' : '切换 Mist 重写'}
+                aria-label="切换 Mist 重写"
+                isCollapsed={isCollapsed}
+                icon={
+                  rewriteEnabled ? (
+                    <ZapOffIcon aria-hidden="true" className="size-4" />
+                  ) : (
+                    <Zap aria-hidden="true" className="size-4" />
+                  )
+                }
+                tooltip={rewriteEnabled ? '返回原模式' : '切换 Mist 重写'}
+                aria-pressed={rewriteEnabled}
+                onClick={() => onRewriteEnabledChange(!rewriteEnabled)}
+              />
 
-              <RailControl label="深色模式" isCollapsed={isCollapsed}>
-                <ThemeModeToggle value={theme} onChange={onThemeChange} />
-              </RailControl>
+              <ThemeModeToggle value={theme} onChange={onThemeChange} rail={{ isCollapsed }} />
 
               {isXl ? (
                 <RailControl
                   label={sidebarCollapsed ? '展开' : '收起'}
                   isCollapsed={isCollapsed}
                   tooltip={sidebarCollapsed ? '展开边栏' : '收起边栏'}
-                >
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    className="text-muted-foreground hover:text-foreground rounded-full"
-                    onClick={() => onSidebarCollapsedChange(!sidebarCollapsed)}
-                    aria-label={sidebarCollapsed ? '展开边栏' : '收起边栏'}
-                  >
-                    {sidebarCollapsed ? (
-                      <ChevronsRightIcon aria-hidden="true" />
+                  icon={
+                    sidebarCollapsed ? (
+                      <ChevronsRightIcon aria-hidden="true" className="size-4" />
                     ) : (
-                      <ChevronsLeftIcon aria-hidden="true" />
-                    )}
-                  </Button>
-                </RailControl>
+                      <ChevronsLeftIcon aria-hidden="true" className="size-4" />
+                    )
+                  }
+                  onClick={() => onSidebarCollapsedChange(!sidebarCollapsed)}
+                />
               ) : null}
             </div>
           </div>

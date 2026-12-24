@@ -82,7 +82,10 @@ export type LineHeightClass =
 export type ColumnWidth = 'narrower' | 'narrow' | 'standard' | 'wide' | 'wider' | 'custom'
 
 /** threads：导航固定在窗口左侧，列横向排列。x：导航贴着主列，组合在窗口中居中。 */
-export type ShellLayout = 'threads' | 'x'
+export type ShellLayout = 'x'
+
+/** 个性化背景预设。背景只作用于外壳和留白，不改动微博登录与数据。 */
+export type BackgroundPreset = 'none' | 'mist' | 'dawn' | 'aurora' | 'sunset' | 'coast' | 'blossom'
 
 export const CUSTOM_COLUMN_WIDTH_MIN = 300
 
@@ -200,6 +203,10 @@ export interface FlatAppSettings {
   customColumnWidth: number
   theme: AppTheme
   rewriteEnabled: boolean
+  glassButtons: boolean
+  backgroundPreset: BackgroundPreset
+  backgroundImageUrl: string
+  backgroundIntensity: number
   uiFontSize: UiFontSize
   contentFontSize: ContentFontSize
   fontWeightClass: FontWeightClass
@@ -274,6 +281,10 @@ export interface AppearanceSettings extends Pick<
   FlatAppSettings,
   | 'theme'
   | 'rewriteEnabled'
+  | 'glassButtons'
+  | 'backgroundPreset'
+  | 'backgroundImageUrl'
+  | 'backgroundIntensity'
   | 'uiFontSize'
   | 'contentFontSize'
   | 'fontWeightClass'
@@ -427,6 +438,10 @@ export const DEFAULT_FLAT_APP_SETTINGS: FlatAppSettings = {
   customColumnWidth: DEFAULT_CUSTOM_COLUMN_WIDTH,
   theme: 'system',
   rewriteEnabled: true,
+  glassButtons: true,
+  backgroundPreset: 'mist',
+  backgroundImageUrl: '',
+  backgroundIntensity: 58,
   uiFontSize: 14,
   contentFontSize: 16,
   fontWeightClass: 'font-normal',
@@ -502,6 +517,10 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   appearance: {
     theme: DEFAULT_FLAT_APP_SETTINGS.theme,
     rewriteEnabled: DEFAULT_FLAT_APP_SETTINGS.rewriteEnabled,
+    glassButtons: DEFAULT_FLAT_APP_SETTINGS.glassButtons,
+    backgroundPreset: DEFAULT_FLAT_APP_SETTINGS.backgroundPreset,
+    backgroundImageUrl: DEFAULT_FLAT_APP_SETTINGS.backgroundImageUrl,
+    backgroundIntensity: DEFAULT_FLAT_APP_SETTINGS.backgroundIntensity,
     uiFontSize: DEFAULT_FLAT_APP_SETTINGS.uiFontSize,
     contentFontSize: DEFAULT_FLAT_APP_SETTINGS.contentFontSize,
     fontWeightClass: DEFAULT_FLAT_APP_SETTINGS.fontWeightClass,
@@ -808,7 +827,25 @@ function isLineHeightClass(value: unknown): value is LineHeightClass {
 }
 
 function isShellLayout(value: unknown): value is ShellLayout {
-  return value === 'threads' || value === 'x'
+  return value === 'x'
+}
+
+export const BACKGROUND_PRESETS: ReadonlyArray<{
+  value: BackgroundPreset
+  label: string
+  description: string
+}> = [
+  { value: 'none', label: '纯净', description: '不使用背景' },
+  { value: 'mist', label: '晨雾', description: '雾蓝与暖白' },
+  { value: 'dawn', label: '破晓', description: '蜜桃与薰衣草' },
+  { value: 'aurora', label: '极光', description: '冰川与薄荷' },
+  { value: 'sunset', label: '余晖', description: '珊瑚与琥珀' },
+  { value: 'coast', label: '海岸', description: '海盐与晴空' },
+  { value: 'blossom', label: '夜樱', description: '樱花与暮紫' },
+]
+
+function isBackgroundPreset(value: unknown): value is BackgroundPreset {
+  return BACKGROUND_PRESETS.some((preset) => preset.value === value)
 }
 
 function isColumnWidth(value: unknown): value is ColumnWidth {
@@ -1096,6 +1133,24 @@ function normalizeFlatAppSettings(value: unknown): FlatAppSettings {
       typeof candidate.rewriteEnabled === 'boolean'
         ? candidate.rewriteEnabled
         : DEFAULT_FLAT_APP_SETTINGS.rewriteEnabled,
+    glassButtons:
+      typeof candidate.glassButtons === 'boolean'
+        ? candidate.glassButtons
+        : DEFAULT_FLAT_APP_SETTINGS.glassButtons,
+    backgroundPreset: isBackgroundPreset(candidate.backgroundPreset)
+      ? candidate.backgroundPreset
+      : DEFAULT_FLAT_APP_SETTINGS.backgroundPreset,
+    backgroundImageUrl:
+      typeof candidate.backgroundImageUrl === 'string' &&
+      !/^\s*javascript:/i.test(candidate.backgroundImageUrl) &&
+      candidate.backgroundImageUrl.length <= 2048
+        ? candidate.backgroundImageUrl
+        : DEFAULT_FLAT_APP_SETTINGS.backgroundImageUrl,
+    backgroundIntensity:
+      typeof candidate.backgroundIntensity === 'number' &&
+      Number.isFinite(candidate.backgroundIntensity)
+        ? Math.min(100, Math.max(0, Math.round(candidate.backgroundIntensity)))
+        : DEFAULT_FLAT_APP_SETTINGS.backgroundIntensity,
     uiFontSize: normalizeUiFontSize(candidate.uiFontSize),
     contentFontSize: normalizeContentFontSize(
       candidate.contentFontSize,
@@ -1262,6 +1317,10 @@ export function normalizeAppSettings(value: unknown): AppSettings {
     appearance: {
       theme: flat.theme,
       rewriteEnabled: flat.rewriteEnabled,
+      glassButtons: flat.glassButtons,
+      backgroundPreset: flat.backgroundPreset,
+      backgroundImageUrl: flat.backgroundImageUrl,
+      backgroundIntensity: flat.backgroundIntensity,
       uiFontSize: flat.uiFontSize,
       contentFontSize: flat.contentFontSize,
       fontWeightClass: flat.fontWeightClass,

@@ -65,7 +65,7 @@ export function TimelineTopBar<TitleValue extends string = string>({
     runtime.scrollToTop()
   }
   const headerClassName = useImmersiveHeaderClassName(
-    'bg-background/70 border-border/40 sticky top-0 z-50 border-b backdrop-blur-lg',
+    'mist-page-header bg-card/75 border-border/55 sticky top-0 z-50 border-b backdrop-blur-2xl backdrop-saturate-150',
   )
   const activeTitleValue =
     titleValue ?? titleOptions?.find((option) => option.label === title)?.value ?? title
@@ -80,6 +80,7 @@ export function TimelineTopBar<TitleValue extends string = string>({
     <ColumnToolbarDragRegion>
       <div
         className={headerClassName}
+        data-mist-page-header
         onClick={(event) => {
           if (isColumnToolbarControlTarget(event.target)) return
           scrollColumnToTop()

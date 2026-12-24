@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -80,16 +81,18 @@ describe('NavigationRail', () => {
     pageKind = 'home',
     viewingProfileUserId = null,
     rewriteEnabled = false,
+    onRewriteEnabledChange = vi.fn(),
   }: {
     pageKind?: 'home' | 'profile' | 'status' | 'unsupported'
     viewingProfileUserId?: string | null
     rewriteEnabled?: boolean
+    onRewriteEnabledChange?: (enabled: boolean) => void
   } = {}) {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
 
-    return render(
+    const rendered = render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter>
           <NavigationRail
@@ -97,7 +100,7 @@ describe('NavigationRail', () => {
             viewingProfileUserId={viewingProfileUserId}
             rewriteEnabled={rewriteEnabled}
             theme="system"
-            onRewriteEnabledChange={vi.fn()}
+            onRewriteEnabledChange={onRewriteEnabledChange}
             onThemeChange={vi.fn()}
             onSettingsOpen={vi.fn()}
             onComposeOpen={vi.fn()}
@@ -106,6 +109,7 @@ describe('NavigationRail', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
+    return { ...rendered, onRewriteEnabledChange }
   }
 
   it('centers both menus when the rail collapses below the xl breakpoint', () => {
@@ -131,13 +135,12 @@ describe('NavigationRail', () => {
     expect(screen.getByRole('link', { name: '收藏' })).toHaveAttribute('href', '/u/page/fav/1001')
   })
 
-  it('renders private messages as a real external link without nesting a button', () => {
+  it('routes the single notifications entry to the unified inbox with four tabs', () => {
     renderNavigationRail()
 
-    const link = screen.getByRole('link', { name: '私信' })
-    expect(link).toHaveAttribute('href', 'https://api.weibo.com/chat')
-    expect(link).toHaveAttribute('target', '_blank')
-    expect(link.querySelector('button')).not.toBeInTheDocument()
+    const link = screen.getByRole('link', { name: '通知' })
+    expect(link).toHaveAttribute('href', '/chat/inbox')
+    expect(screen.queryByRole('link', { name: '私信' })).not.toBeInTheDocument()
   })
 
   it('marks active items through aria-current', () => {
@@ -173,19 +176,23 @@ describe('NavigationRail', () => {
     )
   })
 
-  it('uses expanded bottom control width without relying on the CSS xl breakpoint', () => {
+  it('triggers a bottom control from its whole row, including the text label', async () => {
     mockMatchMedia(true)
-    renderNavigationRail()
+    const user = userEvent.setup()
+    const { onRewriteEnabledChange } = renderNavigationRail()
 
-    const rewriteLabel = screen.getByText('返回原模式')
+    const rewriteLabel = screen.getByText('切换 Mist 重写')
     expect(rewriteLabel.parentElement).toHaveClass('justify-end')
+    expect(rewriteLabel).toHaveClass('pointer-events-none')
+    await user.click(rewriteLabel)
+    expect(onRewriteEnabledChange).toHaveBeenCalledWith(true)
     expect(screen.getByRole('complementary')).toHaveClass('overflow-y-auto')
     expect(screen.getByRole('complementary')).toHaveStyle({ width: '204px' })
   })
 
-  it('announces unread navigation entries in addition to showing their badge', async () => {
+  it('collects notification and DM unread badges on the unified inbox entry', async () => {
     checkUnreadNotificationsMock.mockResolvedValue({
-      mentions: 1,
+      mentions: 0,
       comments: 0,
       likes: 0,
       dm: 1,
@@ -193,8 +200,12 @@ describe('NavigationRail', () => {
 
     renderNavigationRail()
 
-    expect(await screen.findByRole('link', { name: '通知，有未读' })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: '私信，有未读' })).toBeInTheDocument()
+    const inbox = await screen.findByRole('link', { name: '通知，有未读' })
+    const badge = inbox.querySelector('[data-unread-badge="1"]')
+    expect(badge).toHaveClass('mist-unread-badge')
+    expect(badge?.parentElement).toHaveClass('mist-nav-icon')
+    expect(badge).toHaveAttribute('aria-hidden', 'true')
+    expect(inbox).toHaveAttribute('aria-label', '通知，有未读')
   })
 
   it('does not poll unread counts when notifications and DMs are hidden', async () => {

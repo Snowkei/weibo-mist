@@ -11,7 +11,6 @@ import {
 } from '@dnd-kit/core'
 import { arrayMove, horizontalListSortingStrategy, SortableContext } from '@dnd-kit/sortable'
 import { cn } from 'cn'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -20,17 +19,10 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type RefObject,
 } from 'react'
 import { toast } from 'sonner'
 
-import { Button } from '@/components/ui/button'
-import {
-  clampColumnWidth,
-  COLUMN_WIDTH_PX,
-  CUSTOM_COLUMN_WIDTH_MIN,
-  type ShellLayout,
-} from '@/lib/app-settings'
+import { clampColumnWidth, COLUMN_WIDTH_PX, CUSTOM_COLUMN_WIDTH_MIN } from '@/lib/app-settings'
 import { AuxiliaryColumnView } from '@/lib/weibo/workspace/auxiliary-column'
 import { type AuxiliaryColumn } from '@/lib/weibo/workspace/workspace-store'
 
@@ -100,108 +92,6 @@ export function ColumnDragPreview({ source }: { source: HTMLElement }) {
       data-column-drag-preview
       className="pointer-events-none h-full w-full overflow-hidden shadow-lg"
     />
-  )
-}
-
-/** Space between columns. One click scrolls by one column plus this gap. */
-const COLUMN_CANVAS_GAP_PX = 12
-
-function readColumnScrollEdges(canvas: HTMLElement) {
-  const maxScrollLeft = Math.max(0, canvas.scrollWidth - canvas.clientWidth)
-  return {
-    canScrollLeft: canvas.scrollLeft > 1,
-    canScrollRight: maxScrollLeft - canvas.scrollLeft > 1,
-  }
-}
-
-function ColumnScrollButtons({
-  canvasRef,
-  columnWidthPx,
-  columnCount,
-  shouldReduceMotion,
-}: {
-  canvasRef: RefObject<HTMLDivElement | null>
-  columnWidthPx: number
-  columnCount: number
-  shouldReduceMotion: boolean
-}) {
-  const [edges, setEdges] = useState({ canScrollLeft: false, canScrollRight: false })
-
-  useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const update = () => setEdges(readColumnScrollEdges(canvas))
-    update()
-    canvas.addEventListener('scroll', update, { passive: true })
-    const observer = new ResizeObserver(update)
-    observer.observe(canvas)
-    const track = canvas.firstElementChild
-    if (track instanceof Element) observer.observe(track)
-    return () => {
-      canvas.removeEventListener('scroll', update)
-      observer.disconnect()
-    }
-  }, [canvasRef, columnCount, columnWidthPx])
-
-  const scrollByColumn = (direction: -1 | 1) => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const track = canvas.firstElementChild
-    const canvasRect = canvas.getBoundingClientRect()
-    const visibleLeft = canvasRect.left
-    const items = track ? Array.from(track.children) : []
-    const measurableItems = items.filter((item) => {
-      const rect = item.getBoundingClientRect()
-      return rect.width > 0 && rect.height > 0
-    })
-    const currentIndex = measurableItems.findIndex(
-      (item) => item.getBoundingClientRect().right > visibleLeft + 1,
-    )
-    const targetIndex = currentIndex < 0 ? -1 : currentIndex + direction
-    const target = measurableItems[targetIndex]
-
-    if (target) {
-      const targetRect = target.getBoundingClientRect()
-      canvas.scrollTo({
-        left: Math.max(0, canvas.scrollLeft + targetRect.left - visibleLeft),
-        behavior: shouldReduceMotion ? 'auto' : 'smooth',
-      })
-      return
-    }
-
-    canvas.scrollBy({
-      left: direction * (columnWidthPx + COLUMN_CANVAS_GAP_PX),
-      behavior: shouldReduceMotion ? 'auto' : 'smooth',
-    })
-  }
-
-  if (!edges.canScrollLeft && !edges.canScrollRight) return null
-
-  return (
-    <div className="fixed right-4 bottom-4 z-50 flex items-center gap-2">
-      <Button
-        type="button"
-        size="icon"
-        variant="outline"
-        aria-label="向左滚动一列"
-        disabled={!edges.canScrollLeft}
-        onClick={() => scrollByColumn(-1)}
-        className="border-border/70 bg-background/85 hover:bg-accent rounded-full shadow-lg shadow-black/10 backdrop-blur"
-      >
-        <ChevronLeft className="h-4 w-4" />
-      </Button>
-      <Button
-        type="button"
-        size="icon"
-        variant="outline"
-        aria-label="向右滚动一列"
-        disabled={!edges.canScrollRight}
-        onClick={() => scrollByColumn(1)}
-        className="border-border/70 bg-background/85 hover:bg-accent rounded-full shadow-lg shadow-black/10 backdrop-blur"
-      >
-        <ChevronRight className="h-4 w-4" />
-      </Button>
-    </div>
   )
 }
 
@@ -288,7 +178,6 @@ export function reorderAuxiliaryColumns(
 
 export function SortableColumnCanvas({
   auxiliaryColumns,
-  shellLayout = 'threads',
   leading,
   columnWidthPx = COLUMN_WIDTH_PX.standard,
   focusedColumnId,
@@ -305,7 +194,6 @@ export function SortableColumnCanvas({
   children,
 }: {
   auxiliaryColumns: AuxiliaryColumn[]
-  shellLayout?: ShellLayout
   leading?: ReactNode
   columnWidthPx?: number
   focusedColumnId: string | null
@@ -518,28 +406,22 @@ export function SortableColumnCanvas({
         data-column-canvas
         className={cn(
           'min-w-0 flex-1',
-          useDocumentScroll
-            ? 'overflow-x-clip'
-            : cn(
-                'overflow-y-hidden',
-                shellLayout === 'x' ? 'overflow-x-hidden' : 'xb-column-scroll overflow-x-auto',
-              ),
+          useDocumentScroll ? 'overflow-x-clip' : 'overflow-x-hidden overflow-y-hidden',
         )}
       >
         <div
           className={cn(
             'flex w-max min-w-full px-3',
             useDocumentScroll ? 'min-h-screen' : 'h-full',
-            shellLayout === 'x' ? 'justify-center' : 'justify-center-safe',
+            'justify-center',
           )}
-          style={{ gap: COLUMN_CANVAS_GAP_PX }}
         >
           {leading}
           <section
             data-primary-column
             className={cn(
               'relative shrink-0 border-x',
-              shellLayout === 'x' ? 'bg-card' : 'bg-background',
+              'bg-card',
               useDocumentScroll ? 'min-h-screen' : 'h-full overflow-hidden',
             )}
             style={{ width: mainColumnWidth }}
@@ -562,6 +444,7 @@ export function SortableColumnCanvas({
             />
             <div
               ref={useDocumentScroll ? null : assignMainScrollRef}
+              data-mist-scroll-root={useDocumentScroll ? undefined : ''}
               className={useDocumentScroll ? 'min-w-0' : 'xb-column-scroll h-full overflow-y-auto'}
             >
               <main id="xb-main-content" tabIndex={-1} ref={contentMainRef} className="min-w-0">
@@ -596,14 +479,6 @@ export function SortableColumnCanvas({
           {trailing}
         </div>
       </div>
-      {shellLayout === 'threads' && !useDocumentScroll ? (
-        <ColumnScrollButtons
-          canvasRef={canvasRef}
-          columnWidthPx={columnWidthPx}
-          columnCount={columns.length}
-          shouldReduceMotion={shouldReduceMotion}
-        />
-      ) : null}
       <DragOverlay
         adjustScale={false}
         dropAnimation={

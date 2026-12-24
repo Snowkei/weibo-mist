@@ -95,75 +95,137 @@
 :host {
   color-scheme: light;
   --radius: 0.75rem;
-  /* Mist · light. Porcelain surfaces on a soft grouped background. */
-  --background: #f5f5f7;
-  --foreground: #1d1d1f;
+  /* Mist · light — porcelain surfaces, ink type and a single cool-blue accent. */
+  --background: #f2f4f8;
+  --foreground: #181a20;
   --card: #ffffff;
-  --card-foreground: #1d1d1f;
+  --card-foreground: #181a20;
   --popover: #ffffff;
-  --popover-foreground: #1d1d1f;
-  --primary: #1d1d1f;
+  --popover-foreground: #181a20;
+  --primary: #181a20;
   --primary-foreground: #ffffff;
-  --secondary: #e8e8ed;
-  --secondary-foreground: #1d1d1f;
-  --muted: #f2f2f5;
-  --muted-foreground: #6e6e73;
-  --accent: #ededf2;
-  --accent-foreground: #1d1d1f;
+  --secondary: #e9ecf2;
+  --secondary-foreground: #181a20;
+  --muted: #eef0f5;
+  --muted-foreground: #686e7d;
+  --accent: #e8ecf4;
+  --accent-foreground: #181a20;
   --destructive: #ff3b30;
-  --border: #e5e5ea;
-  --input: #d2d2d7;
+  --border: #e3e7ef;
+  --input: #cdd3df;
   --ring: #0071e3;
   --chart-1: #0071e3;
   --chart-2: #30b0c7;
   --chart-3: #5856d6;
   --chart-4: #ff9f0a;
   --chart-5: #ff375f;
-  --sidebar: #f5f5f7;
-  --sidebar-foreground: #1d1d1f;
-  --sidebar-primary: #1d1d1f;
+  --sidebar: #f5f6fa;
+  --sidebar-foreground: #181a20;
+  --sidebar-primary: #181a20;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8e8ed;
-  --sidebar-accent-foreground: #1d1d1f;
-  --sidebar-border: #e5e5ea;
+  --sidebar-accent: #e9ecf2;
+  --sidebar-accent-foreground: #181a20;
+  --sidebar-border: #e3e7ef;
   --sidebar-ring: #0071e3;
+
+  /* Mist semantic surfaces and motion materials. */
+  --mist-accent: #0071e3;
+  --mist-accent-bright: #2997ff;
+  --mist-accent-soft: rgba(0, 113, 227, 0.1);
+  --mist-accent-glow: rgba(0, 113, 227, 0.24);
+  --mist-badge-start: #ff6a5c;
+  --mist-badge-end: #ff2d55;
+  --mist-badge-ring: #f8f9fc;
+  --mist-hairline: rgba(24, 27, 36, 0.07);
+  --mist-hairline-strong: rgba(24, 27, 36, 0.12);
+  --mist-rail-bg: rgba(245, 247, 251, 0.72);
+  --mist-column-bg: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+  --mist-card-bg: rgba(255, 255, 255, 0.84);
+  --mist-card-sheen: linear-gradient(145deg, rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0) 42%);
+  --mist-card-shadow: 0 1px 2px rgba(23, 29, 44, 0.04), 0 18px 42px -30px rgba(23, 29, 44, 0.26);
+  --mist-card-shadow-hover:
+    0 2px 4px rgba(23, 29, 44, 0.04), 0 24px 48px -30px rgba(23, 29, 44, 0.3);
+  --mist-card-border: rgba(24, 27, 36, 0.075);
+  --mist-pill-bg: rgba(24, 27, 36, 0.055);
+  --mist-pill-fg: #585e6c;
+  --mist-primary-gradient: linear-gradient(180deg, #2d3038 0%, #14161b 100%);
+  --mist-rail-shadow:
+    inset -1px 0 0 rgba(24, 27, 36, 0.055), 10px 0 40px -38px rgba(24, 27, 36, 0.3);
+  --mist-selection: rgba(0, 113, 227, 0.18);
+  --mist-podium-gold: linear-gradient(150deg, #ffc24b 0%, #f08a15 100%);
+  --mist-podium-silver: linear-gradient(150deg, #bdc8db 0%, #8794ac 100%);
+  --mist-podium-bronze: linear-gradient(150deg, #e5a27c 0%, #bd6f46 100%);
+  --mist-podium-shadow: 0 3px 8px -4px rgba(180, 100, 12, 0.6);
 }
 
 .dark,
 :host(.dark) {
   color-scheme: dark;
-  /* Mist · dark. Warm graphite rather than pure black. */
-  --background: #0c0c0f;
-  --foreground: #f5f5f7;
-  --card: #1c1c1e;
-  --card-foreground: #f5f5f7;
-  --popover: #2c2c2e;
-  --popover-foreground: #f5f5f7;
-  --primary: #f5f5f7;
-  --primary-foreground: #111113;
-  --secondary: #2c2c2e;
-  --secondary-foreground: #f5f5f7;
-  --muted: #26262a;
-  --muted-foreground: #a1a1a6;
-  --accent: #2c2c2e;
-  --accent-foreground: #f5f5f7;
+  /* Mist · dark — ink-blue glass instead of warm brown. */
+  --background: #090b11;
+  --foreground: #f2f5fb;
+  --card: #11151e;
+  --card-foreground: #f2f5fb;
+  --popover: #1a202c;
+  --popover-foreground: #f2f5fb;
+  --primary: #f2f5fb;
+  --primary-foreground: #10131a;
+  --secondary: #1d2431;
+  --secondary-foreground: #f2f5fb;
+  --muted: #181e29;
+  --muted-foreground: #939bad;
+  --accent: #1f2838;
+  --accent-foreground: #f2f5fb;
   --destructive: #ff453a;
-  --border: rgba(255, 255, 255, 0.1);
-  --input: rgba(255, 255, 255, 0.16);
-  --ring: #0a84ff;
-  --chart-1: #0a84ff;
+  --border: rgba(205, 220, 248, 0.09);
+  --input: rgba(205, 220, 248, 0.15);
+  --ring: #4da3ff;
+  --chart-1: #4da3ff;
   --chart-2: #64d2ff;
-  --chart-3: #5e5ce6;
+  --chart-3: #7d7aff;
   --chart-4: #ffd60a;
-  --chart-5: #ff375f;
-  --sidebar: #0c0c0f;
-  --sidebar-foreground: #f5f5f7;
-  --sidebar-primary: #f5f5f7;
-  --sidebar-primary-foreground: #111113;
-  --sidebar-accent: #2c2c2e;
-  --sidebar-accent-foreground: #f5f5f7;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #0a84ff;
+  --chart-5: #ff4f70;
+  --sidebar: #0c1018;
+  --sidebar-foreground: #f2f5fb;
+  --sidebar-primary: #f2f5fb;
+  --sidebar-primary-foreground: #10131a;
+  --sidebar-accent: #1d2431;
+  --sidebar-accent-foreground: #f2f5fb;
+  --sidebar-border: rgba(205, 220, 248, 0.09);
+  --sidebar-ring: #4da3ff;
+
+  --mist-accent: #58adff;
+  --mist-accent-bright: #70bcff;
+  --mist-accent-soft: rgba(88, 173, 255, 0.13);
+  --mist-accent-glow: rgba(56, 132, 255, 0.32);
+  --mist-badge-start: #ff7568;
+  --mist-badge-end: #ff375f;
+  --mist-badge-ring: #111722;
+  --mist-hairline: rgba(210, 224, 250, 0.06);
+  --mist-hairline-strong: rgba(210, 224, 250, 0.12);
+  --mist-rail-bg: rgba(12, 16, 25, 0.72);
+  --mist-column-bg: linear-gradient(180deg, #11151e 0%, #0e121a 100%);
+  --mist-card-bg: rgba(19, 25, 36, 0.8);
+  --mist-card-sheen: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.055),
+    rgba(255, 255, 255, 0) 38%
+  );
+  --mist-card-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 24px 48px -32px rgba(0, 0, 0, 0.92);
+  --mist-card-shadow-hover:
+    inset 0 1px 0 rgba(255, 255, 255, 0.065), 0 28px 54px -30px rgba(0, 0, 0, 0.96);
+  --mist-card-border: rgba(192, 213, 250, 0.085);
+  --mist-pill-bg: rgba(205, 224, 255, 0.075);
+  --mist-pill-fg: #b4c2d8;
+  --mist-primary-gradient: linear-gradient(180deg, #fbfdff 0%, #dfe9f7 100%);
+  --mist-rail-shadow:
+    inset -1px 0 0 rgba(210, 224, 250, 0.05), 16px 0 48px -40px rgba(0, 0, 0, 0.9);
+  --mist-selection: rgba(77, 163, 255, 0.24);
+  --mist-podium-gold: linear-gradient(150deg, #ffd05a 0%, #e8951a 100%);
+  --mist-podium-silver: linear-gradient(150deg, #a8b6cc 0%, #697992 100%);
+  --mist-podium-bronze: linear-gradient(150deg, #d58d63 0%, #9f5a33 100%);
+  --mist-podium-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.7);
 }
 
 @layer base {
@@ -335,4 +397,1243 @@
 
 .animate-spin {
   animation: spin 1s linear infinite;
+}
+
+/* ─── Mist · 个性化背景 ─── */
+.mist-workspace::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: cover;
+  opacity: var(--mist-bg-intensity, 0.58);
+  transition:
+    opacity 240ms ease,
+    background-image 240ms ease;
+}
+.mist-workspace[data-bg-preset='mist']::before {
+  background-image:
+    radial-gradient(ellipse 70% 60% at 12% 8%, rgba(184, 216, 255, 0.95), transparent 70%),
+    radial-gradient(ellipse 60% 55% at 88% 14%, rgba(255, 233, 213, 0.9), transparent 72%),
+    linear-gradient(160deg, #edf4fb 0%, #eef0f8 48%, #f7f1e9 100%);
+}
+.mist-workspace[data-bg-preset='dawn']::before {
+  background-image:
+    radial-gradient(ellipse 65% 55% at 16% 14%, rgba(255, 179, 161, 0.95), transparent 72%),
+    radial-gradient(ellipse 65% 60% at 86% 18%, rgba(190, 165, 255, 0.9), transparent 72%),
+    linear-gradient(155deg, #ffe4d7 0%, #f3dcf0 50%, #dcd9ff 100%);
+}
+.mist-workspace[data-bg-preset='aurora']::before {
+  background-image:
+    radial-gradient(ellipse 70% 55% at 18% 12%, rgba(134, 239, 213, 0.88), transparent 72%),
+    radial-gradient(ellipse 60% 60% at 84% 20%, rgba(165, 180, 252, 0.92), transparent 72%),
+    linear-gradient(160deg, #d9f7f1 0%, #d8e8fb 52%, #e8dcff 100%);
+}
+.mist-workspace[data-bg-preset='sunset']::before {
+  background-image:
+    radial-gradient(ellipse 68% 58% at 14% 16%, rgba(255, 154, 118, 0.94), transparent 72%),
+    radial-gradient(ellipse 62% 55% at 88% 18%, rgba(255, 196, 102, 0.9), transparent 72%),
+    linear-gradient(155deg, #ffd9c2 0%, #ffe6c7 48%, #f7c7cf 100%);
+}
+.mist-workspace[data-bg-preset='coast']::before {
+  background-image:
+    radial-gradient(ellipse 68% 58% at 18% 14%, rgba(125, 211, 252, 0.92), transparent 72%),
+    radial-gradient(ellipse 62% 58% at 86% 16%, rgba(186, 230, 253, 0.92), transparent 72%),
+    linear-gradient(155deg, #d7effc 0%, #d6ecf5 48%, #f2f7e9 100%);
+}
+.mist-workspace[data-bg-preset='blossom']::before {
+  background-image:
+    radial-gradient(ellipse 68% 55% at 14% 14%, rgba(244, 165, 214, 0.9), transparent 72%),
+    radial-gradient(ellipse 62% 58% at 86% 18%, rgba(167, 139, 250, 0.9), transparent 72%),
+    linear-gradient(155deg, #f3d9f3 0%, #e8d6f5 50%, #cfc6f7 100%);
+}
+.mist-workspace[data-bg-custom='true']::before {
+  background-image: var(--mist-bg-image);
+}
+:is(.dark, :host(.dark)) .mist-workspace::before {
+  filter: saturate(0.82) brightness(0.55);
+}
+.mist-workspace:is([data-bg-preset]:not([data-bg-preset='none']), [data-bg-custom='true'])
+  [data-primary-column] {
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  backdrop-filter: blur(28px) saturate(140%);
+  -webkit-backdrop-filter: blur(28px) saturate(140%);
+}
+:is(.dark, :host(.dark))
+  .mist-workspace:is([data-bg-preset]:not([data-bg-preset='none']), [data-bg-custom='true'])
+  [data-primary-column] {
+  background: color-mix(in srgb, var(--card) 84%, transparent);
+}
+
+/* ─── Mist · iOS 27 液态玻璃控件（设置可切换） ─── */
+.mist-workspace[data-glass-buttons='on'] :is([data-slot='button'], [data-glass-control]) {
+  border-color: color-mix(in srgb, var(--foreground) 12%, transparent);
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.56) 0%,
+    rgba(255, 255, 255, 0.16) 46%,
+    rgba(255, 255, 255, 0.04) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.06),
+    0 8px 20px -12px rgba(0, 0, 0, 0.24);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+:is(.dark, :host(.dark))
+  .mist-workspace[data-glass-buttons='on']
+  :is([data-slot='button'], [data-glass-control]) {
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.07) 46%,
+    rgba(255, 255, 255, 0.02) 100%
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 10px 24px -12px rgba(0, 0, 0, 0.6);
+}
+.mist-workspace[data-glass-buttons='on'] [data-glass-control]:hover {
+  background-color: color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+/* ─── Mist · 回到顶部 ─── */
+.mist-back-to-top {
+  position: fixed;
+  right: 22px;
+  bottom: 24px;
+  z-index: 60;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent);
+  background: color-mix(in srgb, var(--card) 80%, transparent);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 10px 26px -10px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(10px) scale(0.9);
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1),
+    background 150ms ease;
+}
+.mist-back-to-top[data-visible='true'] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+}
+.mist-back-to-top:hover {
+  background: var(--card);
+}
+.mist-back-to-top:active {
+  transform: scale(0.93);
+}
+.mist-back-to-top svg {
+  width: 19px;
+  height: 19px;
+}
+.mist-back-to-top:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mist-back-to-top {
+    transition: opacity 120ms linear;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Mist 3.2 · Liquid Glass — visual refinement layer
+   Everything here is additive: data, forms, keyboard paths and scroll roots
+   keep their existing behaviour. Only the surfaces and feedback are tuned.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+::selection {
+  background: var(--mist-selection);
+}
+
+/* ── Shell & primary column ─────────────────────────────────────────── */
+.mist-workspace {
+  color: var(--foreground);
+  background-color: var(--background);
+}
+
+.mist-workspace [data-primary-column] {
+  border-color: var(--mist-hairline);
+  background: var(--mist-column-bg);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.5),
+    inset -1px 0 0 rgba(255, 255, 255, 0.32),
+    0 28px 70px -48px rgba(20, 32, 58, 0.34);
+  animation: mist-column-enter 460ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+
+:is(.dark, :host(.dark)) .mist-workspace [data-primary-column] {
+  border-color: var(--mist-hairline);
+  background: var(--mist-column-bg);
+  box-shadow:
+    inset 1px 0 0 rgba(255, 255, 255, 0.025),
+    inset -1px 0 0 rgba(255, 255, 255, 0.018),
+    0 34px 90px -44px rgba(0, 0, 0, 0.9);
+}
+
+@keyframes mist-column-enter {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ── Navigation rail ────────────────────────────────────────────────── */
+.mist-nav-rail {
+  position: relative;
+  border-right: 1px solid var(--mist-hairline);
+  background: var(--mist-rail-bg);
+  box-shadow: var(--mist-rail-shadow);
+  backdrop-filter: blur(32px) saturate(170%);
+  -webkit-backdrop-filter: blur(32px) saturate(170%);
+}
+
+.mist-brand-lockup > svg {
+  filter: drop-shadow(0 4px 9px rgba(0, 113, 227, 0.22));
+  transition: transform 360ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mist-brand-lockup:hover > svg {
+  transform: rotate(-5deg) scale(1.06);
+}
+
+.mist-nav-item {
+  position: relative;
+  isolation: isolate;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mist-nav-item[aria-current='page'] {
+  background-color: transparent !important;
+}
+.mist-nav-item:not([aria-current='page']):hover {
+  background-color: color-mix(in srgb, var(--foreground) 5%, transparent) !important;
+}
+.mist-nav-item:not(.mist-primary-action):active {
+  transform: scale(0.975);
+}
+
+.mist-nav-active-pill {
+  border: 1px solid var(--mist-hairline-strong);
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--card) 96%, transparent),
+    color-mix(in srgb, var(--secondary) 86%, transparent)
+  );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.92),
+    0 1px 2px rgba(22, 30, 48, 0.05),
+    0 9px 20px -14px rgba(22, 30, 48, 0.32);
+}
+:is(.dark, :host(.dark)) .mist-nav-active-pill {
+  border-color: rgba(118, 172, 255, 0.2);
+  background: linear-gradient(135deg, rgba(77, 146, 255, 0.2) 0%, rgba(72, 112, 180, 0.065) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 12px 24px -16px rgba(0, 76, 190, 0.64);
+}
+
+.mist-nav-icon {
+  transition: color 200ms ease;
+}
+.mist-nav-icon > svg {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mist-nav-item[aria-current='page'] .mist-nav-icon {
+  color: var(--mist-accent);
+}
+.mist-nav-item:hover .mist-nav-icon > svg {
+  transform: scale(1.07) rotate(-1.5deg);
+}
+.mist-nav-item:active .mist-nav-icon > svg {
+  transform: scale(0.93);
+}
+
+.mist-primary-action {
+  border-color: transparent;
+  background-color: var(--primary);
+  background-image: var(--mist-primary-gradient);
+  color: var(--primary-foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 1px 2px rgba(16, 24, 40, 0.16),
+    0 12px 24px -14px rgba(16, 24, 40, 0.55);
+}
+:is(.dark, :host(.dark)) .mist-primary-action {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 3px rgba(0, 0, 0, 0.3),
+    0 12px 28px -14px rgba(98, 160, 255, 0.55);
+}
+.mist-primary-action:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+}
+.mist-primary-action:active {
+  filter: brightness(0.96);
+  transform: translateY(0) scale(0.97);
+}
+
+.mist-rail-divider {
+  border-color: transparent !important;
+  border-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--mist-hairline-strong) 18%,
+      var(--mist-hairline-strong) 82%,
+      transparent
+    )
+    1;
+}
+
+.mist-rail-control {
+  color: var(--muted-foreground);
+  letter-spacing: 0.005em;
+}
+.mist-rail-control-label {
+  transition: color 180ms ease;
+}
+.mist-rail-control-icon {
+  transition:
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 180ms ease,
+    color 180ms ease;
+}
+.mist-rail-control:hover {
+  color: var(--foreground);
+}
+.mist-rail-control:hover .mist-rail-control-icon {
+  transform: translateY(-1px) scale(1.06);
+  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+  color: var(--foreground);
+}
+.mist-rail-control:active .mist-rail-control-icon {
+  transform: scale(0.9);
+}
+
+/* ── Unread badge: pinned to the bell, not drifting to the row edge ──── */
+.mist-unread-badge {
+  position: absolute;
+  top: -6px;
+  right: -7px;
+  z-index: 3;
+  display: inline-grid;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  place-items: center;
+  border-radius: 9999px;
+  color: #fff;
+  background-color: var(--mist-badge-end);
+  background-image: linear-gradient(155deg, var(--mist-badge-start) 0%, var(--mist-badge-end) 100%);
+  box-shadow:
+    0 0 0 2px var(--mist-badge-ring),
+    0 3px 8px -2px rgba(255, 45, 85, 0.48),
+    inset 0 1px 0 rgba(255, 255, 255, 0.48);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  transform-origin: 70% 30%;
+  isolation: isolate;
+  animation: mist-badge-pop 480ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.mist-unread-badge[data-digits='1'] {
+  font-size: 10.5px;
+}
+.mist-unread-badge::after {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border: 1.5px solid rgba(255, 91, 104, 0.5);
+  border-radius: inherit;
+  pointer-events: none;
+  animation: mist-badge-breathe 2.8s ease-out 0.7s infinite;
+}
+.mist-nav-icon.size-full > .mist-unread-badge {
+  top: calc(50% - 16px);
+  right: calc(50% - 18px);
+}
+.mist-unread-badge--inline {
+  position: relative;
+  top: auto;
+  right: auto;
+  flex: none;
+  min-width: 21px;
+  height: 21px;
+  margin-top: 1px;
+  padding: 0 6px;
+  border-radius: 9999px;
+  background-image: linear-gradient(155deg, #ff7468 0%, #ff375f 100%);
+  box-shadow:
+    0 5px 12px -6px rgba(255, 55, 95, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  font-size: 10px;
+  animation: none;
+}
+.mist-unread-badge--inline::after {
+  display: none;
+}
+
+@keyframes mist-badge-pop {
+  0% {
+    opacity: 0;
+    transform: translateY(3px) scale(0.25) rotate(-10deg);
+  }
+  62% {
+    opacity: 1;
+    transform: translateY(-1px) scale(1.12) rotate(2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+@keyframes mist-badge-breathe {
+  0% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  65%,
+  100% {
+    opacity: 0;
+    transform: scale(1.72);
+  }
+}
+
+/* ── Discovery rail: floating glass cards with sculpted light ───────── */
+.mist-rail {
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  max-height: 100vh;
+  overflow-y: auto;
+  gap: 14px !important;
+  padding-top: 18px;
+  padding-bottom: 28px;
+}
+.mist-rail > * {
+  animation: mist-rail-rise 560ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+}
+.mist-rail > :nth-child(2) {
+  animation-delay: 70ms;
+}
+.mist-rail > :nth-child(3) {
+  animation-delay: 140ms;
+}
+.mist-rail > :nth-child(4) {
+  animation-delay: 210ms;
+}
+@keyframes mist-rail-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.mist-rail [data-slot='card'] {
+  position: relative;
+  padding: 12px 8px 9px;
+  border: 1px solid var(--mist-card-border);
+  border-radius: 24px;
+  background-color: var(--mist-card-bg);
+  background-image: var(--mist-card-sheen);
+  background-repeat: no-repeat;
+  box-shadow: var(--mist-card-shadow);
+  backdrop-filter: blur(30px) saturate(175%);
+  -webkit-backdrop-filter: blur(30px) saturate(175%);
+  transition:
+    box-shadow 280ms ease,
+    border-color 220ms ease;
+}
+:is(.dark, :host(.dark)) .mist-rail [data-slot='card'] {
+  background-color: var(--mist-card-bg);
+  background-image: var(--mist-card-sheen);
+  box-shadow: var(--mist-card-shadow);
+}
+.mist-rail [data-slot='card']:hover {
+  border-color: var(--mist-hairline-strong);
+  box-shadow: var(--mist-card-shadow-hover);
+}
+
+.mist-trend-header {
+  min-height: 36px;
+  padding-inline: 3px;
+}
+.mist-icon-button {
+  color: var(--muted-foreground);
+  transition:
+    color 180ms ease,
+    background-color 180ms ease,
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mist-icon-button:hover {
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--foreground) 6%, transparent);
+  transform: rotate(-12deg) scale(1.06);
+}
+.mist-icon-button:active {
+  transform: rotate(0deg) scale(0.9);
+}
+
+.mist-trend-item {
+  position: relative;
+  padding: 6px 8px;
+  border-radius: 16px;
+  transition:
+    background-color 180ms ease,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mist-trend-item:hover {
+  background-color: var(--mist-accent-soft);
+  transform: translateX(2px);
+}
+.mist-trend-item:active {
+  transform: translateX(2px) scale(0.99);
+}
+.mist-trend-rank {
+  width: 24px;
+  height: 24px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  transition:
+    transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 240ms ease;
+}
+.mist-trend-item:hover .mist-trend-rank {
+  transform: scale(1.08) rotate(-3deg);
+}
+.mist-trend-rank[data-rank='1'] {
+  color: #4c2900;
+  background: var(--mist-podium-gold);
+  box-shadow:
+    var(--mist-podium-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.56);
+}
+.mist-trend-rank[data-rank='2'] {
+  color: #1d293b;
+  background: var(--mist-podium-silver);
+  box-shadow:
+    var(--mist-podium-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+.mist-trend-rank[data-rank='3'] {
+  color: #371a0c;
+  background: var(--mist-podium-bronze);
+  box-shadow:
+    var(--mist-podium-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+.mist-trend-word {
+  letter-spacing: -0.006em;
+}
+.mist-trend-heat {
+  display: inline-flex;
+  height: 21px;
+  min-width: 43px;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0 6px;
+  border-radius: 9999px;
+  color: var(--mist-pill-fg);
+  background-color: var(--mist-pill-bg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  font-size: 10px;
+  font-weight: 650;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  transition:
+    color 180ms ease,
+    background-color 180ms ease;
+}
+.mist-trend-item:hover .mist-trend-heat {
+  color: var(--foreground);
+  background-color: color-mix(in srgb, var(--card) 76%, transparent);
+}
+.mist-topic-item {
+  transition:
+    background-color 180ms ease,
+    transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mist-topic-item:hover {
+  transform: translateX(2px);
+}
+
+/* ── Search field: a lit capsule with a restrained azure focus ───────── */
+.mist-rail-search input {
+  height: 46px;
+  border: 1px solid var(--mist-hairline);
+  border-radius: 9999px;
+  background: color-mix(in srgb, var(--card) 86%, transparent);
+  box-shadow:
+    inset 0 1px 2px rgba(20, 30, 50, 0.045),
+    0 12px 30px -22px rgba(20, 30, 50, 0.34);
+  transition:
+    border-color 200ms ease,
+    box-shadow 220ms ease,
+    background-color 200ms ease;
+}
+.mist-rail-search input:hover {
+  border-color: var(--mist-hairline-strong);
+}
+.mist-rail-search input:focus-visible {
+  border-color: color-mix(in srgb, var(--mist-accent) 58%, transparent);
+  background: var(--card);
+  box-shadow:
+    0 0 0 4px var(--mist-accent-soft),
+    0 16px 34px -22px var(--mist-accent-glow);
+}
+.mist-workspace:not([data-glass-buttons='on']) .mist-rail-search button[type='submit'] {
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background-color: var(--primary);
+  background-image: var(--mist-primary-gradient);
+  color: var(--primary-foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.3),
+    0 7px 16px -8px rgba(16, 24, 40, 0.55);
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 200ms ease,
+    opacity 180ms ease;
+}
+:is(.dark, :host(.dark))
+  .mist-workspace:not([data-glass-buttons='on'])
+  .mist-rail-search
+  button[type='submit'] {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 8px 18px -8px rgba(82, 150, 255, 0.55);
+}
+.mist-workspace:not([data-glass-buttons='on'])
+  .mist-rail-search
+  button[type='submit']:not(:disabled):hover {
+  transform: scale(1.06);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    0 10px 20px -8px var(--mist-accent-glow);
+}
+.mist-workspace:not([data-glass-buttons='on'])
+  .mist-rail-search
+  button[type='submit']:not(:disabled):active {
+  transform: scale(0.93);
+}
+.mist-workspace:not([data-glass-buttons='on']) .mist-rail-search button[type='submit']:disabled {
+  opacity: 0.42;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+/* ── Headers, tabs and timeline chrome ───────────────────────────────── */
+.mist-page-header {
+  background-color: color-mix(in srgb, var(--card) 76%, transparent);
+  border-color: var(--mist-hairline);
+  box-shadow:
+    0 1px 0 var(--mist-hairline),
+    0 14px 30px -28px rgba(18, 28, 48, 0.28);
+}
+:is(.dark, :host(.dark)) .mist-page-header {
+  background-color: color-mix(in srgb, var(--card) 74%, transparent);
+  border-color: var(--mist-hairline);
+  box-shadow:
+    0 1px 0 var(--mist-hairline),
+    0 18px 36px -28px rgba(0, 0, 0, 0.8);
+}
+
+.mist-tab-underline {
+  background-color: var(--mist-accent);
+  background-image: linear-gradient(90deg, var(--mist-accent-bright), var(--mist-accent));
+  box-shadow: 0 1px 8px var(--mist-accent-glow);
+}
+.mist-tab[aria-selected='true'] {
+  color: var(--foreground);
+}
+.mist-tab:not([aria-selected='true']):hover {
+  color: var(--foreground);
+  background: linear-gradient(
+    180deg,
+    transparent 35%,
+    color-mix(in srgb, var(--foreground) 4%, transparent)
+  );
+}
+
+/* ── Feed cards & actions: quiet surfaces, tactile feedback ───────────── */
+.xb-feed-card[data-status-card-role='root'] {
+  border-color: var(--mist-hairline);
+  transition: background-color 220ms ease;
+}
+.xb-feed-card[data-status-card-role='root']:hover {
+  background-color: color-mix(in srgb, var(--foreground) 2.2%, transparent);
+}
+.xb-feed-card[data-status-card-role='root'] button.group.rounded-full > svg {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.xb-feed-card[data-status-card-role='root'] button.group.rounded-full:hover > svg {
+  transform: scale(1.14) translateY(-1px);
+}
+.xb-feed-card[data-status-card-role='root'] button.group.rounded-full:active > svg {
+  transform: scale(0.88);
+}
+
+/* ── Glass controls: crisp specular rim, translucent frosted body ─────── */
+.mist-workspace[data-glass-buttons='on'] :is([data-slot='button'], [data-glass-control]) {
+  border-color: color-mix(in srgb, var(--foreground) 10%, transparent);
+  transition:
+    background-color 180ms ease,
+    box-shadow 220ms ease,
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    filter 180ms ease;
+}
+.mist-workspace[data-glass-buttons='on']
+  :is([data-slot='button'], [data-glass-control]):not(:disabled):hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.86),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.055),
+    0 10px 24px -12px rgba(0, 0, 0, 0.28);
+}
+:is(.dark, :host(.dark))
+  .mist-workspace[data-glass-buttons='on']
+  :is([data-slot='button'], [data-glass-control]):not(:disabled):hover {
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22),
+    0 12px 26px -12px rgba(0, 0, 0, 0.64);
+}
+
+/* ── Back to top: a floating droplet of glass ────────────────────────── */
+.mist-workspace .mist-back-to-top {
+  right: 24px;
+  bottom: 26px;
+  width: 46px;
+  height: 46px;
+  border: 1px solid var(--mist-card-border);
+  background: color-mix(in srgb, var(--card) 78%, transparent);
+  color: var(--foreground);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.045),
+    0 14px 30px -12px rgba(18, 28, 48, 0.36);
+  backdrop-filter: blur(26px) saturate(180%);
+  -webkit-backdrop-filter: blur(26px) saturate(180%);
+  transition:
+    opacity 180ms ease,
+    transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 180ms ease,
+    box-shadow 220ms ease;
+}
+:is(.dark, :host(.dark)) .mist-workspace .mist-back-to-top {
+  background: color-mix(in srgb, var(--card) 74%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.28),
+    0 16px 34px -12px rgba(0, 0, 0, 0.72);
+}
+.mist-workspace .mist-back-to-top[data-visible='true'] {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+.mist-workspace .mist-back-to-top[data-visible='true']:hover {
+  background: var(--card);
+  transform: translateY(-2px) scale(1.05);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 16px 30px -10px var(--mist-accent-glow);
+}
+.mist-workspace .mist-back-to-top[data-visible='true']:active {
+  transform: translateY(0) scale(0.92);
+}
+.mist-back-to-top svg {
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.mist-back-to-top:hover svg {
+  transform: translateY(-1.5px);
+}
+
+/* ═══ Ambient backgrounds: six lights, each with its own dark-room form ═══ */
+.mist-workspace[data-bg-preset='mist']::before {
+  background-image:
+    radial-gradient(ellipse 58% 52% at 6% 0%, rgba(134, 192, 255, 0.62), transparent 68%),
+    radial-gradient(ellipse 45% 42% at 94% 4%, rgba(255, 192, 158, 0.45), transparent 72%),
+    radial-gradient(ellipse 45% 48% at 70% 96%, rgba(180, 164, 255, 0.32), transparent 72%),
+    linear-gradient(155deg, #eef4fc 0%, #eef1f8 48%, #f7f1ec 100%);
+}
+.mist-workspace[data-bg-preset='dawn']::before {
+  background-image:
+    radial-gradient(ellipse 55% 48% at 8% 4%, rgba(255, 167, 170, 0.64), transparent 70%),
+    radial-gradient(ellipse 48% 46% at 92% 8%, rgba(182, 162, 255, 0.56), transparent 72%),
+    radial-gradient(ellipse 50% 45% at 68% 94%, rgba(255, 211, 158, 0.42), transparent 72%),
+    linear-gradient(155deg, #fdf0eb 0%, #f4e8f5 50%, #e8e4fb 100%);
+}
+.mist-workspace[data-bg-preset='aurora']::before {
+  background-image:
+    radial-gradient(ellipse 55% 50% at 8% 2%, rgba(92, 224, 204, 0.52), transparent 70%),
+    radial-gradient(ellipse 50% 48% at 90% 6%, rgba(127, 147, 255, 0.54), transparent 72%),
+    radial-gradient(ellipse 40% 40% at 52% 96%, rgba(143, 225, 166, 0.34), transparent 72%),
+    linear-gradient(155deg, #e6f8f5 0%, #e8f0fb 52%, #ece8fd 100%);
+}
+.mist-workspace[data-bg-preset='sunset']::before {
+  background-image:
+    radial-gradient(ellipse 56% 50% at 8% 2%, rgba(255, 128, 100, 0.58), transparent 70%),
+    radial-gradient(ellipse 48% 46% at 90% 6%, rgba(255, 178, 90, 0.56), transparent 72%),
+    radial-gradient(ellipse 42% 42% at 64% 96%, rgba(242, 116, 176, 0.34), transparent 72%),
+    linear-gradient(155deg, #fff0e6 0%, #fbe8de 50%, #f7dfe9 100%);
+}
+.mist-workspace[data-bg-preset='coast']::before {
+  background-image:
+    radial-gradient(ellipse 56% 50% at 8% 2%, rgba(96, 194, 255, 0.56), transparent 70%),
+    radial-gradient(ellipse 48% 46% at 91% 8%, rgba(94, 224, 213, 0.48), transparent 72%),
+    radial-gradient(ellipse 42% 40% at 72% 96%, rgba(200, 236, 166, 0.34), transparent 72%),
+    linear-gradient(155deg, #e8f5fd 0%, #e4f3f7 50%, #eef8ee 100%);
+}
+.mist-workspace[data-bg-preset='blossom']::before {
+  background-image:
+    radial-gradient(ellipse 56% 50% at 8% 2%, rgba(244, 146, 206, 0.56), transparent 70%),
+    radial-gradient(ellipse 48% 46% at 91% 6%, rgba(158, 138, 255, 0.54), transparent 72%),
+    radial-gradient(ellipse 42% 40% at 64% 96%, rgba(255, 192, 170, 0.36), transparent 72%),
+    linear-gradient(155deg, #fbeaf6 0%, #f2e6fb 50%, #e4ddff 100%);
+}
+
+/* Dark mode is designed independently — no dimming filter on preset art. */
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset]::before {
+  filter: none;
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='mist']::before {
+  background-image:
+    radial-gradient(ellipse 54% 48% at 4% 0%, rgba(35, 103, 214, 0.46), transparent 68%),
+    radial-gradient(ellipse 46% 44% at 96% 4%, rgba(88, 70, 188, 0.36), transparent 72%),
+    radial-gradient(ellipse 48% 48% at 68% 100%, rgba(22, 120, 146, 0.26), transparent 72%),
+    linear-gradient(155deg, #09111f 0%, #090c16 50%, #0c101a 100%);
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='dawn']::before {
+  background-image:
+    radial-gradient(ellipse 54% 48% at 6% 2%, rgba(224, 78, 117, 0.4), transparent 70%),
+    radial-gradient(ellipse 48% 44% at 94% 8%, rgba(116, 89, 232, 0.4), transparent 72%),
+    radial-gradient(ellipse 44% 42% at 62% 100%, rgba(232, 128, 62, 0.24), transparent 72%),
+    linear-gradient(155deg, #1b0d18 0%, #130d1b 50%, #0d0f1c 100%);
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='aurora']::before {
+  background-image:
+    radial-gradient(ellipse 54% 48% at 6% 0%, rgba(27, 170, 146, 0.42), transparent 70%),
+    radial-gradient(ellipse 48% 44% at 94% 8%, rgba(78, 98, 228, 0.42), transparent 72%),
+    radial-gradient(ellipse 44% 42% at 58% 100%, rgba(71, 151, 110, 0.24), transparent 72%),
+    linear-gradient(155deg, #07161a 0%, #080f1b 52%, #0c0c1d 100%);
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='sunset']::before {
+  background-image:
+    radial-gradient(ellipse 54% 48% at 6% 0%, rgba(204, 77, 53, 0.46), transparent 70%),
+    radial-gradient(ellipse 48% 44% at 94% 8%, rgba(206, 121, 38, 0.36), transparent 72%),
+    radial-gradient(ellipse 44% 42% at 62% 100%, rgba(198, 52, 120, 0.28), transparent 72%),
+    linear-gradient(155deg, #1b0f0d 0%, #160d10 52%, #120c15 100%);
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='coast']::before {
+  background-image:
+    radial-gradient(ellipse 54% 48% at 6% 0%, rgba(26, 130, 215, 0.44), transparent 70%),
+    radial-gradient(ellipse 48% 44% at 94% 8%, rgba(28, 164, 171, 0.36), transparent 72%),
+    radial-gradient(ellipse 44% 42% at 58% 100%, rgba(51, 143, 107, 0.26), transparent 72%),
+    linear-gradient(155deg, #07131c 0%, #071019 52%, #081319 100%);
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='blossom']::before {
+  background-image:
+    radial-gradient(ellipse 54% 48% at 6% 0%, rgba(206, 72, 157, 0.42), transparent 70%),
+    radial-gradient(ellipse 48% 44% at 94% 8%, rgba(104, 84, 226, 0.4), transparent 72%),
+    radial-gradient(ellipse 44% 42% at 58% 100%, rgba(210, 102, 94, 0.24), transparent 72%),
+    linear-gradient(155deg, #1b0b18 0%, #140e20 52%, #0c0d1c 100%);
+}
+
+/* Custom photo stays recognisable in dark mode while text keeps contrast. */
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-custom='true']::before {
+  filter: saturate(0.92) brightness(0.68);
+}
+
+/* ── Motion preferences: remove decorative travel and loops ──────────── */
+@media (prefers-reduced-motion: reduce) {
+  .mist-workspace [data-primary-column],
+  .mist-rail > *,
+  .mist-unread-badge {
+    animation: none;
+  }
+  .mist-unread-badge::after {
+    display: none;
+  }
+  .mist-nav-icon > svg,
+  .mist-rail-control-icon,
+  .mist-brand-lockup > svg,
+  .mist-trend-item,
+  .mist-trend-rank,
+  .mist-icon-button,
+  .mist-back-to-top,
+  .mist-back-to-top svg {
+    transition: none;
+  }
+  .mist-trend-item:hover,
+  .mist-trend-item:active,
+  .mist-topic-item:hover,
+  .mist-primary-action:hover,
+  .mist-back-to-top:hover,
+  .mist-back-to-top:hover svg {
+    transform: none;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   Mist 3.3 · Chroma & Motion — 六种天气，各自一套光色
+
+   The background presets are not six wallpapers behind one blue interface.
+   Each one tunes the accent, focus ring, column tint, glass cards and heat
+   pills on the workspace itself. Unread red stays constant on purpose: it is
+   a signal, never decoration. Everything below is presentation only.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* ── Light rooms ──────────────────────────────────────────────────────── */
+.mist-workspace[data-bg-preset='dawn'] {
+  --mist-accent: #cf3f78;
+  --mist-accent-bright: #ff6b9d;
+  --mist-accent-soft: rgba(207, 63, 120, 0.1);
+  --mist-accent-glow: rgba(224, 72, 132, 0.26);
+  --ring: #cf3f78;
+  --chart-1: #cf3f78;
+  --mist-selection: rgba(207, 63, 120, 0.18);
+  --mist-badge-ring: #fff8fb;
+  --mist-hairline: rgba(78, 31, 49, 0.068);
+  --mist-hairline-strong: rgba(78, 31, 49, 0.125);
+  --mist-rail-bg: rgba(255, 247, 250, 0.74);
+  --mist-column-bg: linear-gradient(180deg, #fffdfd 0%, #fff8fa 100%);
+  --mist-card-bg: rgba(255, 251, 253, 0.86);
+  --mist-card-border: rgba(94, 32, 55, 0.082);
+  --mist-pill-bg: rgba(94, 32, 55, 0.06);
+  --mist-pill-fg: #72495c;
+}
+.mist-workspace[data-bg-preset='aurora'] {
+  --mist-accent: #087f73;
+  --mist-accent-bright: #11bda9;
+  --mist-accent-soft: rgba(8, 127, 115, 0.1);
+  --mist-accent-glow: rgba(8, 143, 128, 0.26);
+  --ring: #087f73;
+  --chart-1: #087f73;
+  --mist-selection: rgba(8, 127, 115, 0.18);
+  --mist-badge-ring: #f5fffb;
+  --mist-hairline: rgba(15, 67, 60, 0.07);
+  --mist-hairline-strong: rgba(15, 67, 60, 0.128);
+  --mist-rail-bg: rgba(242, 251, 248, 0.74);
+  --mist-column-bg: linear-gradient(180deg, #fbfffe 0%, #f4fbf9 100%);
+  --mist-card-bg: rgba(249, 255, 253, 0.86);
+  --mist-card-border: rgba(15, 84, 73, 0.086);
+  --mist-pill-bg: rgba(15, 84, 73, 0.062);
+  --mist-pill-fg: #34645d;
+}
+.mist-workspace[data-bg-preset='sunset'] {
+  --mist-accent: #c6531d;
+  --mist-accent-bright: #f47a37;
+  --mist-accent-soft: rgba(198, 83, 29, 0.1);
+  --mist-accent-glow: rgba(221, 95, 36, 0.27);
+  --ring: #c6531d;
+  --chart-1: #c6531d;
+  --mist-selection: rgba(198, 83, 29, 0.18);
+  --mist-badge-ring: #fff9f4;
+  --mist-hairline: rgba(81, 40, 20, 0.07);
+  --mist-hairline-strong: rgba(81, 40, 20, 0.128);
+  --mist-rail-bg: rgba(255, 247, 240, 0.75);
+  --mist-column-bg: linear-gradient(180deg, #fffdfb 0%, #fff7f0 100%);
+  --mist-card-bg: rgba(255, 252, 248, 0.87);
+  --mist-card-border: rgba(108, 50, 25, 0.09);
+  --mist-pill-bg: rgba(108, 50, 25, 0.065);
+  --mist-pill-fg: #795340;
+}
+.mist-workspace[data-bg-preset='coast'] {
+  --mist-accent: #007c9f;
+  --mist-accent-bright: #00a8cd;
+  --mist-accent-soft: rgba(0, 124, 159, 0.1);
+  --mist-accent-glow: rgba(0, 137, 174, 0.26);
+  --ring: #007c9f;
+  --chart-1: #007c9f;
+  --mist-selection: rgba(0, 124, 159, 0.18);
+  --mist-badge-ring: #f6fdff;
+  --mist-hairline: rgba(8, 62, 78, 0.068);
+  --mist-hairline-strong: rgba(8, 62, 78, 0.125);
+  --mist-rail-bg: rgba(241, 250, 252, 0.74);
+  --mist-column-bg: linear-gradient(180deg, #fbffff 0%, #f2fafc 100%);
+  --mist-card-bg: rgba(250, 254, 255, 0.86);
+  --mist-card-border: rgba(5, 70, 88, 0.086);
+  --mist-pill-bg: rgba(5, 70, 88, 0.06);
+  --mist-pill-fg: #35606c;
+}
+.mist-workspace[data-bg-preset='blossom'] {
+  --mist-accent: #963dbd;
+  --mist-accent-bright: #c162e9;
+  --mist-accent-soft: rgba(150, 61, 189, 0.1);
+  --mist-accent-glow: rgba(165, 71, 205, 0.25);
+  --ring: #963dbd;
+  --chart-1: #963dbd;
+  --mist-selection: rgba(150, 61, 189, 0.18);
+  --mist-badge-ring: #fdf8ff;
+  --mist-hairline: rgba(65, 30, 82, 0.068);
+  --mist-hairline-strong: rgba(65, 30, 82, 0.125);
+  --mist-rail-bg: rgba(252, 245, 255, 0.75);
+  --mist-column-bg: linear-gradient(180deg, #fffaff 0%, #fbf3ff 100%);
+  --mist-card-bg: rgba(255, 251, 255, 0.86);
+  --mist-card-border: rgba(79, 32, 104, 0.086);
+  --mist-pill-bg: rgba(79, 32, 104, 0.06);
+  --mist-pill-fg: #654a77;
+}
+
+/* ── Dark rooms: low-luminance ink with the same light temperature ────── */
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='dawn'] {
+  --mist-accent: #ff8ab3;
+  --mist-accent-bright: #ffb0cb;
+  --mist-accent-soft: rgba(255, 138, 179, 0.15);
+  --mist-accent-glow: rgba(255, 96, 153, 0.34);
+  --ring: #ff8ab3;
+  --chart-1: #ff8ab3;
+  --mist-selection: rgba(255, 138, 179, 0.24);
+  --mist-badge-ring: #1a121a;
+  --mist-hairline: rgba(250, 220, 235, 0.06);
+  --mist-hairline-strong: rgba(250, 220, 235, 0.12);
+  --mist-rail-bg: rgba(25, 15, 24, 0.76);
+  --mist-column-bg: linear-gradient(180deg, #191018 0%, #130e15 100%);
+  --mist-card-bg: rgba(30, 20, 30, 0.82);
+  --mist-card-border: rgba(255, 216, 229, 0.09);
+  --mist-pill-bg: rgba(255, 210, 225, 0.08);
+  --mist-pill-fg: #e1b8c6;
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='aurora'] {
+  --mist-accent: #56dfc8;
+  --mist-accent-bright: #7bead7;
+  --mist-accent-soft: rgba(86, 223, 200, 0.14);
+  --mist-accent-glow: rgba(38, 207, 177, 0.3);
+  --ring: #5de2cc;
+  --chart-1: #5de2cc;
+  --mist-selection: rgba(86, 223, 200, 0.23);
+  --mist-badge-ring: #0d1a19;
+  --mist-hairline: rgba(206, 250, 240, 0.06);
+  --mist-hairline-strong: rgba(206, 250, 240, 0.12);
+  --mist-rail-bg: rgba(9, 21, 22, 0.76);
+  --mist-column-bg: linear-gradient(180deg, #0c1818 0%, #0a1315 100%);
+  --mist-card-bg: rgba(16, 28, 29, 0.82);
+  --mist-card-border: rgba(206, 250, 240, 0.086);
+  --mist-pill-bg: rgba(206, 250, 240, 0.078);
+  --mist-pill-fg: #a9d6cd;
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='sunset'] {
+  --mist-accent: #ff9d5c;
+  --mist-accent-bright: #ffb987;
+  --mist-accent-soft: rgba(255, 157, 92, 0.15);
+  --mist-accent-glow: rgba(255, 120, 53, 0.32);
+  --ring: #ffa36a;
+  --chart-1: #ffa36a;
+  --mist-selection: rgba(255, 157, 92, 0.24);
+  --mist-badge-ring: #1b1411;
+  --mist-hairline: rgba(255, 228, 205, 0.06);
+  --mist-hairline-strong: rgba(255, 228, 205, 0.12);
+  --mist-rail-bg: rgba(25, 17, 13, 0.77);
+  --mist-column-bg: linear-gradient(180deg, #1a1410 0%, #141012 100%);
+  --mist-card-bg: rgba(31, 23, 18, 0.83);
+  --mist-card-border: rgba(255, 228, 205, 0.09);
+  --mist-pill-bg: rgba(255, 228, 205, 0.08);
+  --mist-pill-fg: #dfc0aa;
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='coast'] {
+  --mist-accent: #45c9f2;
+  --mist-accent-bright: #72d9fa;
+  --mist-accent-soft: rgba(69, 201, 242, 0.14);
+  --mist-accent-glow: rgba(30, 174, 220, 0.31);
+  --ring: #55d0f5;
+  --chart-1: #55d0f5;
+  --mist-selection: rgba(69, 201, 242, 0.23);
+  --mist-badge-ring: #0d171d;
+  --mist-hairline: rgba(206, 240, 250, 0.06);
+  --mist-hairline-strong: rgba(206, 240, 250, 0.12);
+  --mist-rail-bg: rgba(9, 21, 28, 0.77);
+  --mist-column-bg: linear-gradient(180deg, #0c171d 0%, #0a131a 100%);
+  --mist-card-bg: rgba(15, 28, 35, 0.83);
+  --mist-card-border: rgba(206, 240, 250, 0.086);
+  --mist-pill-bg: rgba(206, 240, 250, 0.078);
+  --mist-pill-fg: #a9cfdd;
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-bg-preset='blossom'] {
+  --mist-accent: #dc95ff;
+  --mist-accent-bright: #e8b4ff;
+  --mist-accent-soft: rgba(220, 149, 255, 0.14);
+  --mist-accent-glow: rgba(197, 110, 255, 0.32);
+  --ring: #dda0ff;
+  --chart-1: #dda0ff;
+  --mist-selection: rgba(220, 149, 255, 0.23);
+  --mist-badge-ring: #17111e;
+  --mist-hairline: rgba(237, 215, 255, 0.06);
+  --mist-hairline-strong: rgba(237, 215, 255, 0.12);
+  --mist-rail-bg: rgba(21, 15, 29, 0.77);
+  --mist-column-bg: linear-gradient(180deg, #160f1f 0%, #100d18 100%);
+  --mist-card-bg: rgba(26, 19, 35, 0.83);
+  --mist-card-border: rgba(237, 215, 255, 0.09);
+  --mist-pill-bg: rgba(237, 215, 255, 0.078);
+  --mist-pill-fg: #cfbbdf;
+}
+
+/* ── Ambient light breathes very slowly; custom photos stay still ─────── */
+.mist-workspace[data-bg-preset]:not([data-bg-preset='none']):not([data-bg-custom='true'])::before {
+  will-change: transform;
+  animation: mist-ambient-drift 34s ease-in-out infinite alternate;
+}
+@keyframes mist-ambient-drift {
+  from {
+    transform: translate3d(-0.65%, -0.45%, 0) scale(1.045);
+  }
+  to {
+    transform: translate3d(0.65%, 0.45%, 0) scale(1.058);
+  }
+}
+
+/* ── Feed: cards settle in once, with an accent-tinted header light ───── */
+.mist-workspace .mist-page-header {
+  box-shadow:
+    0 1px 0 var(--mist-hairline),
+    0 18px 38px -32px color-mix(in srgb, var(--mist-accent) 42%, transparent);
+}
+.mist-workspace [data-primary-column] .xb-feed-card[data-status-card-role='root'] {
+  animation: mist-feed-reveal 520ms cubic-bezier(0.23, 1, 0.32, 1) backwards;
+  animation-delay: calc(var(--mist-feed-index, 0) * 42ms);
+}
+@keyframes mist-feed-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.994);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Discovery cards gain a restrained hover float, never a bounce. */
+.mist-rail [data-slot='card'] {
+  transition:
+    transform 320ms cubic-bezier(0.23, 1, 0.32, 1),
+    box-shadow 280ms ease,
+    border-color 220ms ease;
+}
+.mist-rail [data-slot='card']:hover {
+  transform: translateY(-2px);
+}
+
+/* ── Unread: a lacquered coral bead with a soft sonar halo ────────────── */
+.mist-unread-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background-color: var(--mist-badge-end);
+  background-image:
+    radial-gradient(ellipse 76% 54% at 36% 4%, rgba(255, 255, 255, 0.62), transparent 72%),
+    linear-gradient(155deg, var(--mist-badge-start) 0%, var(--mist-badge-end) 100%);
+  box-shadow:
+    0 0 0 2px var(--mist-badge-ring),
+    0 3px 8px -1px rgba(231, 35, 72, 0.5),
+    0 1px 2px rgba(104, 12, 34, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.52),
+    inset 0 -1px 0 rgba(110, 8, 36, 0.2);
+  text-shadow: 0 1px 1.5px rgba(110, 12, 34, 0.32);
+  animation: mist-badge-pop 520ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 220ms ease;
+}
+.mist-unread-badge[data-digits='1'] {
+  min-width: 18px;
+  padding-inline: 4px;
+}
+.mist-unread-badge::after {
+  inset: -1px;
+  border-color: rgba(255, 108, 128, 0.56);
+  box-shadow: 0 0 10px rgba(255, 72, 103, 0.22);
+  animation: mist-badge-breathe 3.2s cubic-bezier(0.22, 0.61, 0.36, 1) 0.8s infinite;
+}
+.mist-nav-item:hover .mist-unread-badge {
+  transform: translateY(-1px) scale(1.06) rotate(2deg);
+  box-shadow:
+    0 0 0 2px var(--mist-badge-ring),
+    0 5px 13px -2px rgba(231, 35, 72, 0.56),
+    0 1px 2px rgba(104, 12, 34, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.58),
+    inset 0 -1px 0 rgba(110, 8, 36, 0.2);
+}
+.mist-nav-item:active .mist-unread-badge {
+  transform: scale(0.94);
+  transition-duration: 90ms;
+}
+.mist-unread-badge--inline {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border: 1px solid rgba(255, 255, 255, 0.36);
+  background-image:
+    radial-gradient(ellipse 76% 54% at 36% 4%, rgba(255, 255, 255, 0.58), transparent 72%),
+    linear-gradient(155deg, var(--mist-badge-start) 0%, var(--mist-badge-end) 100%);
+  box-shadow:
+    0 4px 11px -5px rgba(255, 45, 85, 0.62),
+    0 1px 2px rgba(104, 12, 34, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.5);
+  font-size: 10.5px;
+  animation: none;
+  transition: none;
+}
+.mist-unread-badge--inline[data-digits='1'] {
+  padding-inline: 6px;
+}
+.mist-unread-badge--inline::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mist-workspace[data-bg-preset]:not([data-bg-preset='none']):not(
+      [data-bg-custom='true']
+    )::before {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+  .mist-workspace [data-primary-column] .xb-feed-card[data-status-card-role='root'] {
+    animation: none;
+  }
+  .mist-unread-badge {
+    animation: none;
+    transition: none;
+  }
+  .mist-nav-item:hover .mist-unread-badge,
+  .mist-rail [data-slot='card']:hover {
+    transform: none;
+  }
+  .mist-rail [data-slot='card'] {
+    transition: none;
+  }
 }

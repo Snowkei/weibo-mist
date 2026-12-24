@@ -10,7 +10,7 @@ export function RightRail() {
   return (
     <aside
       aria-label="探索与发现"
-      className="mist-rail hidden w-[350px] shrink-0 flex-col gap-4 px-5 py-4 min-[1180px]:flex"
+      className="mist-rail hidden w-[350px] shrink-0 scrollbar-none flex-col gap-4 px-5 py-4 min-[1180px]:flex"
     >
       <div className="mist-rail-search">
         <SearchCard />

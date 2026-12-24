@@ -4,10 +4,12 @@ import { Link } from 'react-router'
 
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { MentionInlineText } from '@/lib/weibo/components/status-text'
+import { UnreadBadge } from '@/lib/weibo/components/unread-badge'
 import { UserHoverCard } from '@/lib/weibo/components/user-hover-card'
 import { CreatedAtBadge, UserAvatar } from '@/lib/weibo/components/user-presenter'
 import type {
   CommentNotification,
+  DirectMessageNotification,
   LikeNotification,
   MentionNotification,
   NotificationItem,
@@ -23,6 +25,10 @@ function isMentionNotification(item: NotificationItem): item is MentionNotificat
 
 function isLikeNotification(item: NotificationItem): item is LikeNotification {
   return 'status' in item && !('text' in item) && !('textRaw' in item)
+}
+
+function isDirectMessageNotification(item: NotificationItem): item is DirectMessageNotification {
+  return 'kind' in item && item.kind === 'dm'
 }
 
 function NotificationHeader({
@@ -155,6 +161,31 @@ function LikeNotificationContent({ item }: { item: LikeNotification }) {
   )
 }
 
+function DirectMessageContent({ item }: { item: DirectMessageNotification }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-start gap-2">
+        <p className="text-foreground line-clamp-3 min-w-0 flex-1 text-sm leading-relaxed break-words">
+          {item.text}
+        </p>
+        <UnreadBadge
+          count={item.unread ?? 0}
+          label={`${item.unread} 条未读`}
+          className="mist-unread-badge--inline"
+        />
+      </div>
+      <a
+        href={`https://api.weibo.com/chat/#/chat?uid=${encodeURIComponent(item.user.id)}`}
+        target="_blank"
+        rel="noreferrer"
+        className="text-primary w-fit text-xs font-medium hover:underline"
+      >
+        打开私信会话
+      </a>
+    </div>
+  )
+}
+
 export const NotificationCard = memo(function NotificationCard({
   item,
   className,
@@ -178,6 +209,7 @@ export const NotificationCard = memo(function NotificationCard({
         {isCommentNotification(item) && <CommentNotificationContent item={item} />}
         {isMentionNotification(item) && <MentionNotificationContent item={item} />}
         {isLikeNotification(item) && <LikeNotificationContent item={item} />}
+        {isDirectMessageNotification(item) && <DirectMessageContent item={item} />}
       </CardContent>
     </Card>
   )

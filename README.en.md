@@ -19,9 +19,19 @@ This is an independent redesign based on [nnecec/xb](https://github.com/nnecec/x
 ## What is different
 
 - **X-style information architecture** — three columns, four direct timeline tabs in the sticky header, custom follow groups behind one compact switcher, resizable columns and an extensible multi-column workspace.
-- **Apple-inspired surfaces** — porcelain light mode (`#f5f5f7` background, white cards) and warm graphite dark mode (`#0c0c0f`), system fonts, translucent blurred toolbars, 24px rounded discovery cards, and a single restrained blue (`#0071e3`) for focus and active states.
+- **Apple-inspired surfaces** — porcelain light mode (`#f5f5f7` background, white cards) and warm graphite dark mode (`#0c0c0f`), system fonts, translucent blurred toolbars and 24px rounded discovery cards. The default Mist preset accents focus and active states with `#0071e3`; every other backdrop brings its own complete accent palette.
 - **Built for real accounts** — dozens of Weibo follow groups no longer flood the header. All four default timelines still switch in one click; custom groups open from the dropdown.
 - **Everything still works** — official login and captcha flow, recommendations, following, special-follow, friends circle, custom groups, likes, reposts, comments, composing posts, videos, music, polls, articles, super topics, search, long posts, full-size media viewing, personal pages, multiple columns, browsing history, media download, share-as-image, custom fonts/themes and reduced-motion support.
+
+## Personalization & newer details
+
+- **One inbox, four views**: Notifications now holds mentions, comments, likes and direct messages, with direct messages selected by default.
+- **Better compose**: attach up to nine images with previews, insert @mentions and trending #topics from suggestions, pick emoji, or open the video uploader.
+- **Personal backdrop**: choose Pure, Morning Mist, Dawn, Aurora, Afterglow, Coast or Night Blossom, or use your own image, with adjustable intensity. The Threads layout has been removed.
+- **Chroma that follows the mood**: each backdrop tunes its own light and dark values for the active navigation pill, accented icons, tab underline, focus ring, card borders, selection and heat pills. Dawn uses rose, Aurora teal, Afterglow amber, Coast ocean blue and Night Blossom violet. Unread badges stay the same coral red in every theme so the signal never fades into decoration.
+- **Motion with restraint**: ambient light drifts slowly, the first feed cards settle in on a 42ms stagger, discovery cards lift 2px on hover, and navigation and unread badges give a quiet spring response. All of it yields to the system Reduce Motion setting, and custom photo backdrops stay still.
+- **Polished details**: trend entries show their heat values, a back-to-top button appears at the lower right of the feed, and every bottom-left rail control is clickable across its full text-and-icon row.
+- **Optional glass buttons**: a toggle in Appearance adds translucent iOS 27-inspired highlights and soft elevation; settings draw on categories from jiuyang5354/bilibili-margin.
 
 ## Install
 
