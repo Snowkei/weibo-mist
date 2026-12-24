@@ -17,6 +17,14 @@ export function parseWeiboUrl(input: string): WeiboPageDescriptor {
 
   if (parts.length === 1 && parts[0] === 'mygroups') {
     const gid = url.searchParams.get('gid')?.trim()
+    if (url.searchParams.get('view') === 'groups') {
+      return {
+        kind: 'home',
+        tab: 'following',
+        followGroups: true,
+        ...(gid ? { groupId: gid } : {}),
+      }
+    }
     return gid
       ? { kind: 'home', tab: 'following', groupId: gid }
       : { kind: 'home', tab: 'following' }

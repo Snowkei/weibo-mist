@@ -140,4 +140,31 @@ describe('CommentBox', () => {
       ).toBe(2)
     })
   })
+
+  it('places the image icon beside the emoji trigger in the composer toolbar', () => {
+    renderCommentBox()
+
+    const emoji = screen.getByTestId('emoticon-picker')
+    const image = screen.getByRole('button', { name: '添加图片' })
+    expect(image.querySelector('svg')).not.toBeNull()
+    expect(image.parentElement).toBe(emoji.parentElement)
+    expect(image.parentElement).toHaveClass('flex', 'items-center')
+  })
+
+  it('renders selected comment images as removable previews', () => {
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      value: vi.fn(() => 'blob:mist-comment-preview'),
+    })
+    Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
+    renderCommentBox()
+
+    fireEvent.change(screen.getByTestId('comment-image-input'), {
+      target: { files: [new File(['image'], 'photo.png', { type: 'image/png' })] },
+    })
+
+    expect(screen.getByAltText('待上传图片 1')).toHaveAttribute('src', 'blob:mist-comment-preview')
+    fireEvent.click(screen.getByRole('button', { name: '移除图片 1' }))
+    expect(screen.queryByAltText('待上传图片 1')).not.toBeInTheDocument()
+  })
 })

@@ -361,6 +361,7 @@ const SETTING_GROUPS = {
     'homeGroupId',
     'homeGroupOrder',
     'homeHiddenGroups',
+    'homePinnedGroups',
   ]),
   features: new Set(['xbTopicPage', 'ratingEnabled']),
   media: new Set([

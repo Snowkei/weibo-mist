@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { APP_SETTINGS_STORAGE_KEY } from '@/lib/app-settings'
 import { getAppSettingsStore, resetAppSettingsStoreForTest } from '@/lib/app-settings-store'
 import { NavigationRail } from '@/lib/weibo/components/navigation-rail'
-import { followGroupsQueryOptions } from '@/lib/weibo/data/weibo-data'
 
 const getCurrentUserUidMock = vi.fn<() => string | null>()
 const checkUnreadNotificationsMock = vi.fn()
@@ -85,7 +84,6 @@ describe('NavigationRail', () => {
     onRewriteEnabledChange = vi.fn(),
     onHomeTabChange,
     onFollowGroupChange,
-    groups = [],
   }: {
     pageKind?: 'home' | 'profile' | 'status' | 'unsupported'
     viewingProfileUserId?: string | null
@@ -93,17 +91,10 @@ describe('NavigationRail', () => {
     onRewriteEnabledChange?: (enabled: boolean) => void
     onHomeTabChange?: (tab: 'for-you' | 'following' | 'special-follow' | 'friend-circle') => void
     onFollowGroupChange?: (gid: string | null) => void
-    groups?: Array<{ gid: string; title: string }>
   } = {}) {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     })
-    if (onHomeTabChange || onFollowGroupChange) {
-      queryClient.setQueryData(followGroupsQueryOptions.queryKey, {
-        groups,
-        defaultGroups: { specialFollow: null, friendCircle: null },
-      })
-    }
 
     const rendered = render(
       <QueryClientProvider client={queryClient}>
@@ -150,43 +141,40 @@ describe('NavigationRail', () => {
     expect(screen.getByRole('link', { name: '收藏' })).toHaveAttribute('href', '/u/page/fav/1001')
   })
 
-  it('switches built-in timelines and custom groups from the left tab list and opens its editor', async () => {
+  it('keeps timeline groups out of the sidebar and exposes one follow-groups entry', () => {
     mockMatchMedia(true)
-    const user = userEvent.setup()
-    const onHomeTabChange = vi.fn()
-    const onFollowGroupChange = vi.fn()
-    renderNavigationRail({
-      onHomeTabChange,
-      onFollowGroupChange,
-      groups: [{ gid: 'g-1', title: '摄影' }],
-    })
+    renderNavigationRail()
 
-    const forYou = screen.getByRole('tab', { name: '为你推荐' })
-    expect(forYou).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByRole('tab', { name: '摄影' })).toBeInTheDocument()
+    const followGroups = screen.getByRole('link', { name: '关注分组' })
+    expect(followGroups).toHaveAttribute('href', '/mygroups?view=groups')
+    expect(followGroups).not.toHaveAttribute('aria-current')
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^自定义分组$/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '列管理' })).not.toBeInTheDocument()
-
-    await user.click(screen.getByRole('tab', { name: '正在关注' }))
-    expect(onHomeTabChange).toHaveBeenCalledWith('following')
-    await user.click(screen.getByRole('tab', { name: '摄影' }))
-    expect(onFollowGroupChange).toHaveBeenCalledWith('g-1')
-    await user.click(screen.getByRole('button', { name: '自定义分组' }))
-    expect(screen.getByRole('dialog', { name: '自定义分组' })).toBeInTheDocument()
   })
 
-  it('keeps custom group tabs operable on the collapsed icon rail', async () => {
-    mockMatchMedia(false)
-    const user = userEvent.setup()
-    const onFollowGroupChange = vi.fn()
-    renderNavigationRail({
-      onHomeTabChange: vi.fn(),
-      onFollowGroupChange,
-      groups: [{ gid: 'g-2', title: 'AI' }],
-    })
+  it('marks only the follow-groups entry active on its route', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/mygroups?view=groups&gid=g-2']}>
+          <NavigationRail
+            pageKind="home"
+            viewingProfileUserId={null}
+            rewriteEnabled={false}
+            theme="system"
+            onRewriteEnabledChange={vi.fn()}
+            onThemeChange={vi.fn()}
+            onSettingsOpen={vi.fn()}
+            onComposeOpen={vi.fn()}
+            onSidebarCollapsedChange={vi.fn()}
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
 
-    expect(screen.getByRole('tab', { name: 'AI' })).toBeInTheDocument()
-    await user.click(screen.getByRole('tab', { name: 'AI' }))
-    expect(onFollowGroupChange).toHaveBeenCalledWith('g-2')
+    expect(screen.getByRole('link', { name: '关注分组' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: '主页' })).not.toHaveAttribute('aria-current')
   })
 
   it('routes the single notifications entry to the unified inbox with four tabs', () => {
@@ -248,24 +236,18 @@ describe('NavigationRail', () => {
     expect(screen.getByRole('complementary')).toHaveStyle({ width: '204px' })
   })
 
-  it('keeps the timeline tabs in their own scroll area above the fixed controls', () => {
+  it('keeps the bottom controls separated from the primary navigation', () => {
     mockMatchMedia(true)
-    renderNavigationRail({
-      onHomeTabChange: vi.fn(),
-      onFollowGroupChange: vi.fn(),
-      groups: [{ gid: 'g-1', title: '摄影' }],
-    })
+    renderNavigationRail()
 
     const rail = screen.getByRole('complementary')
     const navigation = screen.getByRole('navigation', { name: '主导航' })
-    const tabList = screen.getByRole('tablist', { name: '首页时间线分组' })
     const controls = screen.getByRole('group', { name: '界面控制' })
 
     expect(rail).toHaveClass('min-h-0', 'overflow-hidden')
     expect(navigation).toHaveClass('min-h-0', 'flex-1', 'overflow-hidden')
-    expect(tabList).toHaveClass('min-h-0', 'flex-1', 'overflow-y-auto')
     expect(controls).toHaveClass('shrink-0')
-    expect(tabList.contains(controls)).toBe(false)
+    expect(navigation.querySelector('[role="tablist"]')).toBeNull()
   })
 
   it('collects notification and DM unread badges on the unified inbox entry', async () => {

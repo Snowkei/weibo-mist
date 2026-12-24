@@ -5,6 +5,8 @@ import {
   allHomeGroupTabs,
   completeHomeGroupOrder,
   customGroupTabKey,
+  resolveOrderedFollowGroups,
+  resolvePinnedHomeGroups,
   resolveHomeGroupTabs,
 } from '@/lib/weibo/home-group-tabs'
 
@@ -50,5 +52,21 @@ describe('home group tabs', () => {
     expect(customGroupTabKey('g-1')).toBe('group:g-1')
     expect(activeHomeTabKey('following', 'g-1')).toBe('group:g-1')
     expect(activeHomeTabKey('following', null)).toBe('tab:following')
+  })
+
+  it('keeps only explicitly pinned custom groups in their saved homepage order', () => {
+    expect(
+      resolvePinnedHomeGroups(groups, ['group:g-2', 'group:missing', 'group:g-2', 'group:g-1']).map(
+        (tab) => tab.key,
+      ),
+    ).toEqual(['group:g-2', 'group:g-1'])
+    expect(resolvePinnedHomeGroups(groups, [])).toEqual([])
+  })
+
+  it('orders every real follow group for the dedicated follow-groups page', () => {
+    expect(resolveOrderedFollowGroups(groups, ['group:g-2', 'group:missing'])).toEqual([
+      { gid: 'g-2', title: 'AI' },
+      { gid: 'g-1', title: '摄影' },
+    ])
   })
 })

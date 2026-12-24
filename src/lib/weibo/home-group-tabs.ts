@@ -82,3 +82,43 @@ export function completeHomeGroupOrder(availableKeys: string[], order: string[] 
 export function activeHomeTabKey(homeTab: HomeTab, activeCustomGid: string | null): string {
   return activeCustomGid ? customGroupTabKey(activeCustomGid) : `tab:${homeTab}`
 }
+
+/** 首页顶部只渲染手动固定的自定义分组，顺序由 homePinnedGroups 决定。 */
+export function resolvePinnedHomeGroups(
+  customGroups: FollowGroup[] = [],
+  pinned: string[] = [],
+): HomeGroupTab[] {
+  const byKey = new Map(
+    allHomeGroupTabs(customGroups)
+      .filter((tab) => tab.kind === 'custom')
+      .map((tab) => [tab.key, tab]),
+  )
+  const result: HomeGroupTab[] = []
+  const seen = new Set<string>()
+  for (const key of pinned) {
+    if (seen.has(key)) continue
+    const tab = byKey.get(key)
+    if (tab) {
+      seen.add(key)
+      result.push(tab)
+    }
+  }
+  return result
+}
+
+/** 关注分组页顶部：所有真实存在的自定义分组，按 homeGroupOrder 排序。 */
+export function resolveOrderedFollowGroups(
+  customGroups: FollowGroup[] = [],
+  order: string[] = [],
+): FollowGroup[] {
+  const byKey = new Map<string, FollowGroup>()
+  const available: string[] = []
+  for (const group of allHomeGroupTabs(customGroups)) {
+    if (group.kind !== 'custom' || !group.gid) continue
+    byKey.set(group.key, { gid: group.gid, title: group.label })
+    available.push(group.key)
+  }
+  return completeHomeGroupOrder(available, order)
+    .map((key) => byKey.get(key))
+    .filter((group): group is FollowGroup => Boolean(group))
+}

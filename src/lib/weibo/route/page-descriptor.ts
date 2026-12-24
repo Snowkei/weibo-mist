@@ -5,6 +5,8 @@ export type WeiboPageDescriptor =
       kind: 'home'
       tab: 'for-you' | 'following' | 'special-follow' | 'friend-circle'
       groupId?: string
+      /** 左侧“关注分组”一级页：顶部为全部分组标签，不再作为首页时间线渲染。 */
+      followGroups?: boolean
     }
   | { kind: 'status'; authorId: string; statusId: string }
   | {

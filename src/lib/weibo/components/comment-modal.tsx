@@ -14,7 +14,10 @@ import {
 } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { CommentImagePicker } from '@/lib/weibo/components/comment-image-picker'
+import {
+  CommentImagePicker,
+  CommentImagePreviews,
+} from '@/lib/weibo/components/comment-image-picker'
 import { EmoticonPicker } from '@/lib/weibo/components/emoticon-picker'
 import { submitComposeAction } from '@/lib/weibo/data/weibo-data'
 import type { ComposeTarget } from '@/lib/weibo/models/compose'
@@ -146,10 +149,17 @@ function CommentModalForm({
           placeholder={target.mode === 'repost' ? '补充转发内容' : '写下你的评论'}
         />
 
-        <CommentImagePicker images={images} onChange={setImages} disabled={mutation.isPending} />
+        <CommentImagePreviews images={images} onChange={setImages} disabled={mutation.isPending} />
 
         <div className="flex items-center justify-between gap-3">
-          <EmoticonPicker onSelect={(item) => setText((value) => `${value}${item.phrase}`)} />
+          <div className="flex items-center gap-0.5">
+            <EmoticonPicker onSelect={(item) => setText((value) => `${value}${item.phrase}`)} />
+            <CommentImagePicker
+              images={images}
+              onChange={setImages}
+              disabled={mutation.isPending}
+            />
+          </div>
 
           <div className="flex gap-2">
             <Checkbox

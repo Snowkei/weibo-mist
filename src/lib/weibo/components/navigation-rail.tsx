@@ -1,21 +1,10 @@
 import { useMediaQuery } from '@reactuses/core'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import {
-  ChevronsLeftIcon,
-  ChevronsRightIcon,
-  FolderHeart,
-  HeartHandshake,
-  Pencil,
-  SlidersHorizontal,
-  Sparkles,
-  Star,
-  UsersRound,
-  Zap,
-} from 'lucide-react'
+import { ChevronsLeftIcon, ChevronsRightIcon, FolderHeart, Pencil, Zap } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { useMemo } from 'react'
+import { Link, useLocation } from 'react-router'
 
 import { MistMark } from '@/components/mist-mark'
 import { BellIcon } from '@/components/ui/bell'
@@ -30,17 +19,14 @@ import { UserIcon } from '@/components/ui/user'
 import { ZapOffIcon } from '@/components/ui/zap-off'
 import type { AppTheme, HomeTab } from '@/lib/app-settings'
 import { useAppSettings, useShallow } from '@/lib/app-settings-store'
-import { HomeGroupDialog } from '@/lib/weibo/components/home-group-dialog'
 import { RailControl } from '@/lib/weibo/components/rail-control'
 import { ThemeModeToggle } from '@/lib/weibo/components/theme-mode-toggle'
 import { UnreadBadge } from '@/lib/weibo/components/unread-badge'
 import {
-  followGroupsQueryOptions,
   hasDmBadge,
   hasNotificationBadge,
   unreadNotificationsQueryOptions,
 } from '@/lib/weibo/data/weibo-data'
-import { activeHomeTabKey, resolveHomeGroupTabs } from '@/lib/weibo/home-group-tabs'
 import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
 import type { WeiboPageDescriptor } from '@/lib/weibo/route/page-descriptor'
 
@@ -203,16 +189,13 @@ export function NavigationRail({
   onThemeChange,
   onSettingsOpen,
   onComposeOpen,
-  onHomeTabChange,
-  onFollowGroupChange,
   onPrimaryNavigate,
   onSidebarCollapsedChange,
 }: NavigationRailProps) {
+  const location = useLocation()
   const {
     homeTab,
     homeGroupId,
-    homeGroupOrder,
-    homeHiddenGroups,
     showExplore,
     showFavorites,
     showHistory: showHistorySetting,
@@ -225,8 +208,6 @@ export function NavigationRail({
     useShallow((state) => ({
       homeTab: state.home.homeTab,
       homeGroupId: state.home.homeGroupId,
-      homeGroupOrder: state.home.homeGroupOrder,
-      homeHiddenGroups: state.home.homeHiddenGroups,
       showExplore: state.navigation.showExplore,
       showFavorites: state.navigation.showFavorites,
       showHistory: state.navigation.showHistory,
@@ -241,25 +222,10 @@ export function NavigationRail({
   const isXl = useMediaQuery('(min-width: 1280px)')
   const isCollapsed = !isXl || sidebarCollapsed
   const shouldReduceMotion = useReducedMotion()
-  const [groupDialogOpen, setGroupDialogOpen] = useState(false)
-  const hasHomeGroups = Boolean(onHomeTabChange && onFollowGroupChange)
-  const groupsQuery = useQuery({ ...followGroupsQueryOptions, enabled: hasHomeGroups })
-  const customGroups = useMemo(() => groupsQuery.data?.groups ?? [], [groupsQuery.data?.groups])
-  const leftGroupTabs = useMemo(
-    () => resolveHomeGroupTabs(customGroups, homeGroupOrder, homeHiddenGroups),
-    [customGroups, homeGroupOrder, homeHiddenGroups],
-  )
-  const activeGroupKey =
-    pageKind === 'home'
-      ? activeHomeTabKey(
-          homeTab,
-          homeTab === 'following' &&
-            homeGroupId &&
-            customGroups.some((group) => group.gid === homeGroupId)
-            ? homeGroupId
-            : null,
-        )
-      : null
+  const isFollowGroupsPage =
+    pageKind === 'home' &&
+    location.pathname === '/mygroups' &&
+    new URLSearchParams(location.search).get('view') === 'groups'
 
   const profileHref = useMemo(
     () => (currentUserUid ? `/u/${currentUserUid}` : null),
@@ -290,21 +256,6 @@ export function NavigationRail({
         Math.max(0, unreadCounts?.likes ?? 0) +
         Math.max(0, unreadCounts?.dm ?? 0)
       : 0
-
-  const groupTabIcon = (key: string) => {
-    switch (key) {
-      case 'tab:for-you':
-        return Sparkles
-      case 'tab:following':
-        return UsersRound
-      case 'tab:special-follow':
-        return Star
-      case 'tab:friend-circle':
-        return HeartHandshake
-      default:
-        return FolderHeart
-    }
-  }
 
   return (
     <TooltipProvider>
@@ -353,7 +304,7 @@ export function NavigationRail({
               label="主页"
               ariaLabel="主页"
               showLabel={!isCollapsed}
-              isActive={!isOwnProfileActive && pageKind === 'home'}
+              isActive={!isOwnProfileActive && !isFollowGroupsPage && pageKind === 'home'}
               to={
                 homeGroupId
                   ? `/mygroups?gid=${homeGroupId}`
@@ -364,6 +315,20 @@ export function NavigationRail({
               onClick={onPrimaryNavigate}
             >
               <HomeIcon aria-hidden="true" data-icon={isCollapsed ? undefined : 'inline-start'} />
+            </NavButton>
+
+            <NavButton
+              label="关注分组"
+              ariaLabel="关注分组"
+              showLabel={!isCollapsed}
+              isActive={isFollowGroupsPage}
+              to="/mygroups?view=groups"
+              onClick={onPrimaryNavigate}
+            >
+              <FolderHeart
+                aria-hidden="true"
+                data-icon={isCollapsed ? undefined : 'inline-start'}
+              />
             </NavButton>
 
             {showExplore && (
@@ -459,95 +424,6 @@ export function NavigationRail({
             )}
           </div>
 
-          {hasHomeGroups ? (
-            <section
-              aria-label="首页时间线分组"
-              className={cn(
-                'border-border/55 mt-4 flex min-h-0 flex-1 flex-col border-t pt-3',
-                isCollapsed && 'w-full',
-              )}
-            >
-              {!isCollapsed ? (
-                <div className="mb-1.5 flex h-6 items-center justify-between pr-0.5 pl-3">
-                  <span className="text-muted-foreground text-[10px] font-semibold tracking-[0.14em]">
-                    时间线
-                  </span>
-                  <button
-                    type="button"
-                    aria-label="自定义分组"
-                    title="自定义分组"
-                    className="mist-group-edit text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:ring-ring/60 inline-flex size-6 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                    onClick={() => setGroupDialogOpen(true)}
-                  >
-                    <SlidersHorizontal aria-hidden="true" className="size-3.5" />
-                  </button>
-                </div>
-              ) : null}
-              <div
-                role="tablist"
-                aria-label="首页时间线分组"
-                aria-orientation="vertical"
-                className="flex min-h-0 flex-1 scrollbar-none flex-col gap-0.5 overflow-y-auto overscroll-contain pr-0.5"
-              >
-                {leftGroupTabs.map((group) => {
-                  const isActive = activeGroupKey === group.key
-                  const Icon = groupTabIcon(group.key)
-                  return (
-                    <button
-                      key={group.key}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={group.label}
-                      title={group.label}
-                      data-home-group={group.key}
-                      onClick={() => {
-                        if (group.kind === 'custom' && group.gid) {
-                          onFollowGroupChange?.(group.gid)
-                        } else if (group.tab) {
-                          onHomeTabChange?.(group.tab)
-                        }
-                        onPrimaryNavigate?.()
-                      }}
-                      className={cn(
-                        'mist-rail-group-tab relative isolate flex h-9 w-full items-center gap-2.5 rounded-full px-3 text-left text-[13.5px] font-medium transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-ring/60 focus-visible:outline-none',
-                        isCollapsed && 'justify-center px-0',
-                        isActive
-                          ? 'text-foreground font-semibold'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-muted/45',
-                      )}
-                    >
-                      {isActive ? (
-                        <motion.span
-                          aria-hidden="true"
-                          layoutId="mist-rail-group-active"
-                          className="mist-nav-active-pill mist-rail-group-pill absolute inset-0 z-0 rounded-full"
-                          transition={
-                            shouldReduceMotion
-                              ? { duration: 0 }
-                              : { type: 'spring', stiffness: 420, damping: 34, mass: 0.72 }
-                          }
-                        />
-                      ) : null}
-                      <Icon
-                        aria-hidden="true"
-                        className={cn(
-                          'relative z-[1] size-[15px] shrink-0 transition-colors',
-                          isActive ? 'text-[color:var(--mist-accent)] opacity-100' : 'opacity-75',
-                        )}
-                      />
-                      <span
-                        className={cn('relative z-[1] min-w-0 truncate', isCollapsed && 'sr-only')}
-                      >
-                        {group.label}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
-          ) : null}
-
           <div
             role="group"
             aria-label="界面控制"
@@ -607,11 +483,6 @@ export function NavigationRail({
           </div>
         </nav>
       </motion.aside>
-      <HomeGroupDialog
-        open={groupDialogOpen}
-        onOpenChange={setGroupDialogOpen}
-        customGroups={customGroups}
-      />
     </TooltipProvider>
   )
 }

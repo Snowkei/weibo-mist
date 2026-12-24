@@ -7,7 +7,10 @@ import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { CommentImagePicker } from '@/lib/weibo/components/comment-image-picker'
+import {
+  CommentImagePicker,
+  CommentImagePreviews,
+} from '@/lib/weibo/components/comment-image-picker'
 import { EmoticonPicker } from '@/lib/weibo/components/emoticon-picker'
 import { submitComposeAction } from '@/lib/weibo/data/weibo-data'
 import type { ComposeTarget } from '@/lib/weibo/models/compose'
@@ -132,15 +135,13 @@ export function CommentBox({
         }}
       />
 
-      <CommentImagePicker
-        images={images}
-        onChange={setImages}
-        disabled={mutation.isPending}
-        compact={compact}
-      />
+      <CommentImagePreviews images={images} onChange={setImages} disabled={mutation.isPending} />
 
       <div className="flex items-center justify-between gap-2">
-        <EmoticonPicker onSelect={(item) => setText((value) => `${value}${item.phrase}`)} />
+        <div className="flex items-center gap-0.5">
+          <EmoticonPicker onSelect={(item) => setText((value) => `${value}${item.phrase}`)} />
+          <CommentImagePicker images={images} onChange={setImages} disabled={mutation.isPending} />
+        </div>
 
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5">

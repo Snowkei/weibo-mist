@@ -5,6 +5,7 @@ import type { HomeTab } from '@/lib/app-settings'
 import { useAppSettings } from '@/lib/app-settings-store'
 import { useAppShellContext } from '@/lib/weibo/app/app-shell-layout'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
+import { HomeGroupDialog } from '@/lib/weibo/components/home-group-dialog'
 import {
   HomeTimelineHeader,
   type HomeTimelineHeaderOption,
@@ -18,6 +19,7 @@ import {
   followGroupsQueryOptions,
   homeTimelineInfiniteOptions,
 } from '@/lib/weibo/data/weibo-data'
+import { resolvePinnedHomeGroups } from '@/lib/weibo/home-group-tabs'
 import {
   getDefaultFollowGroupForHomeTab,
   getHomeTabForDefaultFollowGroupId,
@@ -64,6 +66,8 @@ export function HomeTimelinePage({ source }: HomeTimelinePageProps = {}) {
   const runtime = usePageRuntime()
   const page = source ? { kind: 'home' as const, ...source } : runtime.page
   const rewriteEnabled = useAppSettings((s) => s.appearance.rewriteEnabled)
+  const homePinnedGroups = useAppSettings((s) => s.home.homePinnedGroups)
+  const [groupDialogOpen, setGroupDialogOpen] = useState(false)
 
   const pageTab = page.kind === 'home' ? page.tab : 'for-you'
   const isEnabled = rewriteEnabled && (source !== undefined || page.kind === 'home')
@@ -180,12 +184,25 @@ export function HomeTimelinePage({ source }: HomeTimelinePageProps = {}) {
   )
 
   const groups = groupsQuery.data?.groups ?? []
-  const customGroupOptions: HomeTimelineHeaderOption[] = groups.map((group) => ({
+  const allCustomGroupOptions: HomeTimelineHeaderOption[] = groups.map((group) => ({
     value: groupMenuValue(group.gid),
     label: group.title,
   }))
+  const pinnedGroups = resolvePinnedHomeGroups(groups, homePinnedGroups)
+  const pinnedGroupOptions: HomeTimelineHeaderOption[] = pinnedGroups.map((group) => ({
+    value: groupMenuValue(group.gid ?? ''),
+    label: group.label,
+  }))
+  const activeCustomOption = isCustomGroupRoute
+    ? allCustomGroupOptions.find((option) => option.value === groupMenuValue(selectedGroupGid))
+    : undefined
+  const customGroupOptions =
+    activeCustomOption &&
+    !pinnedGroupOptions.some((option) => option.value === activeCustomOption.value)
+      ? [...pinnedGroupOptions, activeCustomOption]
+      : pinnedGroupOptions
   const activeGroup = isCustomGroupRoute
-    ? customGroupOptions.find((option) => option.value === groupMenuValue(selectedGroupGid))
+    ? allCustomGroupOptions.find((option) => option.value === groupMenuValue(selectedGroupGid))
     : undefined
   const activeTitle = isCustomGroupRoute
     ? (activeGroup?.label ?? '自定义分组')
@@ -201,6 +218,7 @@ export function HomeTimelinePage({ source }: HomeTimelinePageProps = {}) {
         activeTabValue={tabMenuValue(activeTab)}
         activeGroupValue={isCustomGroupRoute ? groupMenuValue(selectedGroupGid) : undefined}
         onChange={handleTimelineMenuChange}
+        onManage={() => setGroupDialogOpen(true)}
         onRefresh={handleTimelineRefresh}
         isRefreshing={isRefreshing}
         rightAction={
@@ -212,6 +230,12 @@ export function HomeTimelinePage({ source }: HomeTimelinePageProps = {}) {
             />
           ) : undefined
         }
+      />
+      <HomeGroupDialog
+        open={groupDialogOpen}
+        onOpenChange={setGroupDialogOpen}
+        customGroups={groups}
+        mode="home"
       />
 
       <div className="flex flex-col">

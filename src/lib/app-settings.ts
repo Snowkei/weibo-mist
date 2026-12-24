@@ -276,6 +276,8 @@ export interface FlatAppSettings {
   homeGroupOrder: string[]
   /** 从左侧时间线列表隐藏的分组。 */
   homeHiddenGroups: string[]
+  /** 手动固定到首页顶部并参与排序的自定义关注分组（`group:<gid>`）。 */
+  homePinnedGroups: string[]
   customThemeLightCss: string
   customThemeDarkCss: string
   selectedThemeType: SelectedThemeType
@@ -366,7 +368,12 @@ export interface ImageGenSettings extends Pick<
 
 export interface HomeSettings extends Pick<
   FlatAppSettings,
-  'firstLoadRedirect' | 'homeTab' | 'homeGroupId' | 'homeGroupOrder' | 'homeHiddenGroups'
+  | 'firstLoadRedirect'
+  | 'homeTab'
+  | 'homeGroupId'
+  | 'homeGroupOrder'
+  | 'homeHiddenGroups'
+  | 'homePinnedGroups'
 > {}
 
 export interface FeatureSettings extends Pick<FlatAppSettings, 'xbTopicPage' | 'ratingEnabled'> {}
@@ -516,6 +523,7 @@ export const DEFAULT_FLAT_APP_SETTINGS: FlatAppSettings = {
   homeGroupId: null,
   homeGroupOrder: [],
   homeHiddenGroups: [],
+  homePinnedGroups: [],
   customThemeLightCss: '',
   customThemeDarkCss: '',
   selectedThemeType: 'preset',
@@ -604,6 +612,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     homeGroupId: DEFAULT_FLAT_APP_SETTINGS.homeGroupId,
     homeGroupOrder: DEFAULT_FLAT_APP_SETTINGS.homeGroupOrder,
     homeHiddenGroups: DEFAULT_FLAT_APP_SETTINGS.homeHiddenGroups,
+    homePinnedGroups: DEFAULT_FLAT_APP_SETTINGS.homePinnedGroups,
   },
   features: {
     xbTopicPage: DEFAULT_FLAT_APP_SETTINGS.xbTopicPage,
@@ -1310,6 +1319,7 @@ function normalizeFlatAppSettings(value: unknown): FlatAppSettings {
         : null,
     homeGroupOrder: normalizeHomeGroupKeyList(candidate.homeGroupOrder),
     homeHiddenGroups: normalizeHomeGroupKeyList(candidate.homeHiddenGroups),
+    homePinnedGroups: normalizeHomeGroupKeyList(candidate.homePinnedGroups),
     customThemeLightCss:
       typeof candidate.customThemeLightCss === 'string'
         ? candidate.customThemeLightCss
@@ -1428,6 +1438,7 @@ export function normalizeAppSettings(value: unknown): AppSettings {
       homeGroupId: flat.homeGroupId,
       homeGroupOrder: flat.homeGroupOrder,
       homeHiddenGroups: flat.homeHiddenGroups,
+      homePinnedGroups: flat.homePinnedGroups,
     },
     features: { xbTopicPage: flat.xbTopicPage, ratingEnabled: flat.ratingEnabled },
     media: {

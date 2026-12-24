@@ -15,6 +15,7 @@ import { useAppSettings } from '@/lib/app-settings-store'
 import { AppShell } from '@/lib/weibo/app/app-shell'
 import { usePrewarmEmoticonConfig } from '@/lib/weibo/app/emoticon-query'
 import { AppErrorBoundary } from '@/lib/weibo/app/error-boundary'
+import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 
 const ExplorePage = lazy(() =>
   import('@/lib/weibo/pages/explore-page').then((m) => ({ default: m.ExplorePage })),
@@ -27,6 +28,9 @@ const FollowFansPage = lazy(() =>
 )
 const HomeTimelinePage = lazy(() =>
   import('@/lib/weibo/pages/home-timeline-page').then((m) => ({ default: m.HomeTimelinePage })),
+)
+const FollowGroupsPage = lazy(() =>
+  import('@/lib/weibo/pages/follow-groups-page').then((m) => ({ default: m.FollowGroupsPage })),
 )
 const LikedStatusesPage = lazy(() =>
   import('@/lib/weibo/pages/liked-statuses-page').then((m) => ({
@@ -81,6 +85,12 @@ function PageLoadingFallback() {
   )
 }
 
+function MyGroupsRoute() {
+  const runtime = usePageRuntime()
+  const isFollowGroups = runtime.page.kind === 'home' && Boolean(runtime.page.followGroups)
+  return isFollowGroups ? <FollowGroupsPage /> : <HomeTimelinePage />
+}
+
 function AppRootBootstrap() {
   usePrewarmEmoticonConfig()
   return (
@@ -89,7 +99,7 @@ function AppRootBootstrap() {
         <Routes>
           <Route path="*" element={<AppShell />}>
             <Route index element={<HomeTimelinePage />} />
-            <Route path="mygroups" element={<HomeTimelinePage />} />
+            <Route path="mygroups" element={<MyGroupsRoute />} />
             <Route path="explore" element={<ExplorePage />} />
             <Route path="hot/weibo/:groupId" element={<ExplorePage />} />
             <Route path=":authorId/:statusId" element={<StatusDetailPage />} />
