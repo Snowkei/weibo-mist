@@ -4,6 +4,8 @@
  * only it can attach the user's weibo.com cookies with host permission.
  */
 
+import { sendExtensionRuntimeMessage } from '@/lib/extension-runtime'
+
 const MD5_SHIFTS = [
   7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 5, 9, 14, 20, 5, 9, 14, 20, 5, 9, 14,
   20, 5, 9, 14, 20, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 6, 10, 15, 21, 6,
@@ -155,7 +157,7 @@ export async function uploadComposeImage(
     uid,
     nick: uid,
   }
-  const response = (await browser.runtime.sendMessage(request)) as ImageUploadResponse | undefined
+  const response = await sendExtensionRuntimeMessage<ImageUploadResponse | undefined>(request)
   if (!response?.ok || !response.pid) {
     throw new Error(response?.error || '图片上传失败，请稍后重试')
   }

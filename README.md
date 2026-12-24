@@ -67,7 +67,7 @@ bun run build              # 开发调试：bun run dev
 
 ```bash
 bun run compile            # TypeScript 类型检查
-bun run test:unit          # Vitest：589 条单元测试
+bun run test:unit          # Vitest：598 条单元测试
 bun run lint               # oxfmt + oxlint
 bun run build              # 生产构建
 ```

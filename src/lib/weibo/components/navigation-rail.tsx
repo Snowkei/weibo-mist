@@ -155,7 +155,7 @@ function NavLabel({ label }: { label: React.ReactNode }) {
   return (
     <motion.span
       animate={{ opacity: 1 }}
-      className="pointer-events-none min-w-0 flex-1 truncate text-left select-none"
+      className="mist-nav-label pointer-events-none relative z-[1] min-w-0 flex-1 truncate text-left select-none"
       initial={shouldReduceMotion ? false : { opacity: 0 }}
       transition={shouldReduceMotion ? { duration: 0 } : { duration: 0.16, ease: railEase }}
     >

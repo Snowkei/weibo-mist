@@ -1,3 +1,4 @@
+import { getExtensionStorageArea } from './extension-runtime'
 import { FONT_FAMILY_CLASSES, type RemoteFontFamily, type SystemFontFamily } from './font-loader'
 
 export type AppTheme = 'system' | 'light' | 'dark'
@@ -1420,7 +1421,7 @@ export function resolveIsDarkMode(theme: AppTheme, prefersDark: boolean): boolea
 }
 
 export async function loadAppSettings(
-  storageArea: AppSettingsStorageArea = browser.storage.local,
+  storageArea: AppSettingsStorageArea = getExtensionStorageArea(),
 ): Promise<AppSettings> {
   const stored = await storageArea.get(APP_SETTINGS_STORAGE_KEY)
   return normalizeAppSettings(stored[APP_SETTINGS_STORAGE_KEY])
@@ -1428,7 +1429,7 @@ export async function loadAppSettings(
 
 export async function persistAppSettings(
   nextValue: AppSettings,
-  storageArea: AppSettingsStorageArea = browser.storage.local,
+  storageArea: AppSettingsStorageArea = getExtensionStorageArea(),
 ): Promise<AppSettings> {
   const normalized = normalizeAppSettings(nextValue)
 

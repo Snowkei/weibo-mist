@@ -5,6 +5,7 @@ import { useCallback, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useAppSettings, useShallow } from '@/lib/app-settings-store'
+import { hasExtensionRuntimeMessaging, sendExtensionRuntimeMessage } from '@/lib/extension-runtime'
 import { sanitizeFilename } from '@/lib/weibo/utils/filename'
 
 import { useInlineFullscreen } from './inline-fullscreen'
@@ -63,11 +64,11 @@ export async function fetchVideoBlob(url: string) {
     directFetchError = error
   }
 
-  if (typeof browser !== 'undefined' && browser.runtime?.sendMessage) {
-    const response = (await browser.runtime.sendMessage({
+  if (hasExtensionRuntimeMessaging()) {
+    const response = await sendExtensionRuntimeMessage<MediaFetchResponse>({
       type: 'media-fetch',
       url,
-    })) as MediaFetchResponse
+    })
     if (!response.ok || !response.data) {
       throw new Error(response.error || '视频下载失败')
     }

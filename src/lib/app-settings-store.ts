@@ -15,6 +15,11 @@ import {
   type UserTheme,
 } from '@/lib/app-settings'
 import { CUSTOM_THEME_PRESETS } from '@/lib/custom-theme'
+import {
+  getExtensionStorageArea,
+  getExtensionStorageChangesEvent,
+  isExtensionContextInvalidated,
+} from '@/lib/extension-runtime'
 
 export interface AppSettingsStoreState extends AppSettings {
   isHydrated: boolean
@@ -36,7 +41,7 @@ type AppSettingsStorageChangeEvent = Pick<
 >
 
 export function createAppSettingsStore(
-  storageArea: AppSettingsStorageArea = browser.storage.local,
+  storageArea: AppSettingsStorageArea = getExtensionStorageArea(),
 ): AppSettingsStore {
   return createStore<AppSettingsStoreState>((set, get) => {
     let persistQueue: Promise<unknown> = Promise.resolve()
@@ -126,8 +131,10 @@ export function createAppSettingsStore(
 
 export function bindAppSettingsStorageSync(
   store: AppSettingsStore,
-  storageChanges: AppSettingsStorageChangeEvent = browser.storage.onChanged,
+  storageChanges: AppSettingsStorageChangeEvent | undefined = getExtensionStorageChangesEvent(),
 ) {
+  if (!storageChanges) return () => {}
+
   const onStorageChanged: Parameters<AppSettingsStorageChangeEvent['addListener']>[0] = (
     changes,
     areaName,
@@ -138,8 +145,19 @@ export function bindAppSettingsStorageSync(
     store.setState(nextSettings)
   }
 
-  storageChanges.addListener(onStorageChanged)
-  return () => storageChanges.removeListener(onStorageChanged)
+  try {
+    storageChanges.addListener(onStorageChanged)
+  } catch (error) {
+    if (isExtensionContextInvalidated(error)) return () => {}
+    throw error
+  }
+  return () => {
+    try {
+      storageChanges.removeListener(onStorageChanged)
+    } catch (error) {
+      if (!isExtensionContextInvalidated(error)) throw error
+    }
+  }
 }
 
 let appSettingsStore: AppSettingsStore | null = null

@@ -1,5 +1,6 @@
 import JSZip from 'jszip'
 
+import { sendExtensionRuntimeMessage } from '@/lib/extension-runtime'
 import type { MediaAsset } from '@/lib/weibo/components/media-region/media-region-model'
 
 export interface MediaUrl {
@@ -67,10 +68,10 @@ async function estimateMediaSize(url: string): Promise<number> {
     return Number.parseInt(response.headers.get('content-length') || '0', 10)
   }
 
-  const response = (await browser.runtime.sendMessage({
+  const response = await sendExtensionRuntimeMessage<MediaHeadResponse>({
     type: 'media-head',
     url,
-  })) as MediaHeadResponse
+  })
 
   if (!response.ok) {
     throw new Error(response.error || '媒体大小预估失败')
@@ -86,10 +87,10 @@ async function fetchMediaBlobFromUrl(url: string): Promise<Blob> {
     return response.blob()
   }
 
-  const response = (await browser.runtime.sendMessage({
+  const response = await sendExtensionRuntimeMessage<MediaFetchResponse>({
     type: 'media-fetch',
     url,
-  })) as MediaFetchResponse
+  })
 
   if (!response.ok || !response.data) {
     throw new Error(response.error || '媒体下载失败')

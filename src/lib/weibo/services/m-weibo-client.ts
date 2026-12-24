@@ -1,3 +1,4 @@
+import { isExtensionContextInvalidated, sendExtensionRuntimeMessage } from '@/lib/extension-runtime'
 import type { MweiboFetchResponse } from '@/lib/weibo/platform/messages'
 import { MweiboCaptchaError, MweiboUnavailableError } from '@/lib/weibo/services/mweibo-errors'
 
@@ -24,7 +25,7 @@ async function ensureBackgroundReady(): Promise<void> {
   // Ping the background to ensure the service worker is awake.
   // MV3 service workers can be idle and need a moment to start up.
   try {
-    await browser.runtime.sendMessage({ type: 'mweibo-ping' })
+    await sendExtensionRuntimeMessage({ type: 'mweibo-ping' })
   } catch {
     // Ping may fail or return undefined — that's fine, SW is now waking up
   }
@@ -41,10 +42,10 @@ export async function mweiboFetch<T>(url: string): Promise<T> {
     }
 
     try {
-      const response = (await browser.runtime.sendMessage({
+      const response = await sendExtensionRuntimeMessage<MweiboFetchResponse | undefined>({
         type: 'mweibo-fetch',
         url,
-      })) as MweiboFetchResponse | undefined
+      })
 
       if (!response) {
         lastError = new Error('mweibo-fetch-no-response')
@@ -68,6 +69,7 @@ export async function mweiboFetch<T>(url: string): Promise<T> {
 
       return response.data as T
     } catch (error) {
+      if (isExtensionContextInvalidated(error)) throw error
       if (error instanceof MweiboCaptchaError) throw error
       if (error instanceof MweiboUnavailableError) throw error
       if (error instanceof Error && error.message.startsWith('mweibo-fetch-failed')) {

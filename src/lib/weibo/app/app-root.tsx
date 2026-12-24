@@ -102,6 +102,7 @@ function AppRootBootstrap() {
             <Route path="at/weibo" element={<NotificationsPage />} />
             <Route path="comment/inbox" element={<NotificationsPage />} />
             <Route path="like/inbox" element={<NotificationsPage />} />
+            <Route path="chat/inbox" element={<NotificationsPage />} />
             <Route path="history" element={<HistoryPage />} />
           </Route>
         </Routes>

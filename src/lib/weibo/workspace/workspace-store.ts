@@ -8,6 +8,11 @@ import {
   type HomeTab,
   type HotSearchType,
 } from '@/lib/app-settings'
+import {
+  getExtensionStorageArea,
+  getExtensionStorageChangesEvent,
+  isExtensionContextInvalidated,
+} from '@/lib/extension-runtime'
 import type { ColumnNavigationLocation, NotificationTab } from '@/lib/weibo/route/page-descriptor'
 import type { ProfileSearchUrlState } from '@/lib/weibo/route/profile-search-params'
 
@@ -479,11 +484,7 @@ function serializeWorkspace(snapshot: WorkspaceSnapshot) {
 let fallbackLockQueue: Promise<unknown> = Promise.resolve()
 
 function getDefaultStorageArea(): AppSettingsStorageArea {
-  if (typeof browser !== 'undefined' && browser.storage?.local) return browser.storage.local
-  return {
-    get: async () => ({}),
-    set: async () => {},
-  }
+  return getExtensionStorageArea()
 }
 
 async function withWorkspaceStorageLock<T>(task: () => Promise<T>): Promise<T> {
@@ -688,8 +689,10 @@ export function resetWorkspaceStoreForTest() {
 
 export function bindWorkspaceStorageSync(
   store: WorkspaceStore,
-  storageChanges: WorkspaceStorageChangeEvent = browser.storage.onChanged,
+  storageChanges: WorkspaceStorageChangeEvent | undefined = getExtensionStorageChangesEvent(),
 ) {
+  if (!storageChanges) return () => {}
+
   const onStorageChanged: Parameters<WorkspaceStorageChangeEvent['addListener']>[0] = (
     changes,
     areaName,
@@ -698,8 +701,19 @@ export function bindWorkspaceStorageSync(
     store.setState(normalizeWorkspace(changes[WORKSPACE_STORAGE_KEY]?.newValue))
   }
 
-  storageChanges.addListener(onStorageChanged)
-  return () => storageChanges.removeListener(onStorageChanged)
+  try {
+    storageChanges.addListener(onStorageChanged)
+  } catch (error) {
+    if (isExtensionContextInvalidated(error)) return () => {}
+    throw error
+  }
+  return () => {
+    try {
+      storageChanges.removeListener(onStorageChanged)
+    } catch (error) {
+      if (!isExtensionContextInvalidated(error)) throw error
+    }
+  }
 }
 
 export function useWorkspace<T>(selector: (state: WorkspaceStoreState) => T): T {

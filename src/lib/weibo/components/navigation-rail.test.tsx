@@ -144,9 +144,13 @@ describe('NavigationRail', () => {
   })
 
   it('marks active items through aria-current', () => {
+    mockMatchMedia(true)
     renderNavigationRail()
-    expect(screen.getByRole('link', { name: '主页' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: '主页' })).toHaveClass('font-semibold')
+    const activeLink = screen.getByRole('link', { name: '主页' })
+    expect(activeLink).toHaveAttribute('aria-current', 'page')
+    expect(activeLink).toHaveClass('font-semibold')
+    // The moving pill sits at z-0; the label must stay readable above it.
+    expect(activeLink.querySelector('.mist-nav-label')).toHaveClass('relative', 'z-[1]')
     expect(screen.getByRole('link', { name: '我的' })).not.toHaveAttribute('aria-current')
   })
 

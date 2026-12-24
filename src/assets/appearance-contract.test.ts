@@ -53,7 +53,7 @@ describe('appearance mode contract', () => {
       expect(css).toMatch(new RegExp(`transition:[\\s\\S]{0,240}${property} [0-9]+ms ease`))
     }
     expect(css).toContain(
-      'border: 1px solid color-mix(in srgb, var(--mist-accent) 24%, var(--mist-hairline-strong));',
+      'border: 1px solid color-mix(in srgb, var(--mist-accent) 10%, var(--mist-hairline));',
     )
     expect(css).toContain(
       'background-color: color-mix(in srgb, var(--mist-accent) 10%, var(--card));',
@@ -97,5 +97,11 @@ describe('appearance mode contract', () => {
     expect(railFinish).toMatch(
       /@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\.mist-rail-control,[\s\S]*?transition: none !important;/,
     )
+  })
+
+  it('fades the rail divider into the room and keeps active labels above the pill', () => {
+    expect(css).toContain('border-image: linear-gradient(')
+    expect(css).not.toContain('border-right: 1px solid var(--mist-hairline);')
+    expect(css).toContain(".mist-nav-item[aria-current='page'] .mist-nav-label")
   })
 })

@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand/vanilla'
 import { createStore } from 'zustand/vanilla'
 
 import type { AppSettingsStorageArea } from '@/lib/app-settings'
+import { getExtensionStorageArea } from '@/lib/extension-runtime'
 import { createSingletonStoreAccess } from '@/lib/zustand-singleton-store'
 
 interface RecentEmoticonEntry {
@@ -37,7 +38,7 @@ function normalizeRecentEntries(value: unknown): RecentEmoticonEntry[] {
 }
 
 export function createRecentEmoticonsStore(
-  storageArea: AppSettingsStorageArea = browser.storage.local,
+  storageArea: AppSettingsStorageArea = getExtensionStorageArea(),
 ): StoreApi<RecentEmoticonsState> {
   return createStore<RecentEmoticonsState>((set, get) => ({
     isHydrated: false,
