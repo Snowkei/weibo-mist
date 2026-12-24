@@ -1,0 +1,27 @@
+:root { color-scheme: light dark; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; width: 348px; background: #f5f5f7; color: #1d1d1f; }
+@media (prefers-color-scheme: dark) { body { background: #111216; color: #f5f5f7; } }
+.popup { padding: 20px; }
+.hero { display: flex; gap: 12px; align-items: center; }
+.mark { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: linear-gradient(145deg, #3aa0ff, #0066d6); color: white; box-shadow: 0 8px 20px rgba(0, 102, 214, .24); }
+h1 { margin: 0; font-size: 19px; letter-spacing: -.02em; }
+.sub { margin-top: 2px; color: #6e6e73; font-size: 12px; }
+.card { margin-top: 16px; padding: 15px; border-radius: 16px; background: rgba(255,255,255,.84); border: 1px solid rgba(0,0,0,.07); box-shadow: 0 5px 20px rgba(0,0,0,.04); backdrop-filter: blur(20px); }
+@media (prefers-color-scheme: dark) { .card { background: rgba(32,34,42,.88); border-color: rgba(255,255,255,.09); } .sub { color: #a1a1aa; } }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.label { font-size: 12px; color: #86868b; }
+.version { font-size: 14px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.status { margin-top: 12px; font-size: 13px; line-height: 1.5; }
+.pill { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; background: rgba(0,113,227,.1); color: #0071e3; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.notes { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(0,0,0,.07); white-space: pre-wrap; max-height: 138px; overflow: auto; font-size: 12px; line-height: 1.55; color: #4b4b50; }
+@media (prefers-color-scheme: dark) { .notes { color: #c7c7cc; border-color: rgba(255,255,255,.09); } }
+button { margin-top: 14px; width: 100%; height: 40px; border: 0; border-radius: 12px; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; background: #1d1d1f; color: white; transition: transform .15s, opacity .15s; }
+@media (prefers-color-scheme: dark) { button { background: #f5f5f7; color: #1d1d1f; } }
+button:hover:not(:disabled) { transform: translateY(-1px); }
+button:active:not(:disabled) { transform: scale(.985); }
+button:disabled { opacity: .55; cursor: default; }
+.link { margin-top: 10px; text-align: center; }
+a { color: #0071e3; font-size: 12px; text-decoration: none; }
+.fine { margin: 10px 2px 0; color: #86868b; font-size: 11px; line-height: 1.5; }

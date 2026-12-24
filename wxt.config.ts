@@ -36,8 +36,13 @@ export default defineConfig({
     },
     version: extensionVersion,
     version_name: extensionVersion,
-    permissions: ['storage', 'cookies', 'declarativeNetRequest'],
+    permissions: ['storage', 'cookies', 'declarativeNetRequest', 'downloads'],
     host_permissions: [
+      // Update check + release package download from the public GitHub repo.
+      'https://api.github.com/*',
+      'https://github.com/*',
+      'https://objects.githubusercontent.com/*',
+      'https://release-assets.githubusercontent.com/*',
       'https://weibo.com/*',
       'https://www.weibo.com/*',
       // html-to-image fetches media URLs to embed; avatars/images live on CDNs.
