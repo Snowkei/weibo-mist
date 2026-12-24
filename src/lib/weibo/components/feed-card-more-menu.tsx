@@ -1,5 +1,15 @@
 import { cn } from 'cn'
-import { Bookmark, Copy, Download, Image, Link, MoreHorizontal, Trash } from 'lucide-react'
+import {
+  Bookmark,
+  Copy,
+  Download,
+  EyeOff,
+  Image,
+  Link,
+  MoreHorizontal,
+  Trash,
+  UserX,
+} from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -16,9 +26,11 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { type FeedToolbarButtonId, FEED_TOOLBAR_BUTTON_IDS } from '@/lib/app-settings'
+import { blockStatus, blockUser } from '@/lib/content-filter'
 import { useGenImageDialog } from '@/lib/weibo/components/gen-image-dialog-context'
 import { useFeedCardMediaDownload } from '@/lib/weibo/components/use-feed-card-media-download'
 import type { FeedItem } from '@/lib/weibo/models/feed'
@@ -64,13 +76,20 @@ export function FeedCardMoreMenu({
   const showCopyLink = visibleActionIds.includes('copy-link') && type === 'status' && item?.mblogId
   const showCopyText =
     visibleActionIds.includes('copy-text') && type === 'status' && onCopyText !== undefined
+  const showBlock = type === 'status' && item !== undefined
   const showDownload =
     visibleActionIds.includes('download-media') &&
     item &&
     type === 'status' &&
     (item.images.length > 0 || item.media !== null || (item.mixMediaInfo?.length ?? 0) > 0)
   const hasVisibleMenuItem =
-    showGenImage || showDownload || showFavorite || showCopyLink || showCopyText || isOwner
+    showGenImage ||
+    showDownload ||
+    showFavorite ||
+    showCopyLink ||
+    showCopyText ||
+    showBlock ||
+    isOwner
 
   if (!hasVisibleMenuItem) {
     return null
@@ -173,6 +192,35 @@ export function FeedCardMoreMenu({
               复制内容
             </DropdownMenuItem>
           )}
+          {showBlock && item ? (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                onSelect={() => {
+                  setMenuOpen(false)
+                  blockStatus(item)
+                  toast.success('已屏蔽这条微博', {
+                    description: '可在「设置 → 内容筛选」中恢复',
+                  })
+                }}
+              >
+                <EyeOff />
+                屏蔽微博
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => {
+                  setMenuOpen(false)
+                  blockUser(item.author)
+                  toast.success(`已屏蔽 @${item.author.name}`, {
+                    description: '其微博与评论将不再显示，可在「设置 → 内容筛选」中恢复',
+                  })
+                }}
+              >
+                <UserX />
+                屏蔽用户
+              </DropdownMenuItem>
+            </>
+          ) : null}
           {isOwner && (
             <DropdownMenuItem
               variant="destructive"

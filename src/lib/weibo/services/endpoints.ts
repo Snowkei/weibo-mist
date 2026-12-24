@@ -38,6 +38,7 @@ export const WEIBO_ENDPOINTS = {
   lifeBand: '/ajax/statuses/life',
   socialBand: '/ajax/statuses/social',
   searchSide: '/ajax/side/search',
+  statusSearch: '/ajax/statuses/search',
   favoritesAll: '/ajax/favorites/all_fav',
   likedStatuses: '/ajax/statuses/likelist',
   createFavorites: '/ajax/statuses/createFavorites',

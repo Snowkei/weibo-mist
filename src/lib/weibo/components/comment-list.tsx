@@ -1,3 +1,6 @@
+import { useMemo } from 'react'
+
+import { filterCommentTree, useContentFilter } from '@/lib/content-filter'
 import { CommentCard } from '@/lib/weibo/components/comment-card'
 import { PageEmptyState } from '@/lib/weibo/components/page-state'
 import type { CommentItem } from '@/lib/weibo/models/status'
@@ -13,13 +16,18 @@ export function CommentList({
   rootStatusId: string
   authorUid?: string
 }) {
-  if (comments.length === 0) {
-    return <PageEmptyState label={emptyLabel} />
+  const contentFilter = useContentFilter()
+  const visibleComments = useMemo(
+    () => filterCommentTree(comments, contentFilter),
+    [comments, contentFilter],
+  )
+  if (visibleComments.length === 0) {
+    return <PageEmptyState label={comments.length > 0 ? '已按内容筛选隐藏这些评论' : emptyLabel} />
   }
 
   return (
     <div className="flex flex-col">
-      {comments.map((item) => (
+      {visibleComments.map((item) => (
         <div key={item.id} className="py-3 first:pt-0 last:pb-0">
           <CommentCard item={item} rootStatusId={rootStatusId} authorUid={authorUid} />
         </div>

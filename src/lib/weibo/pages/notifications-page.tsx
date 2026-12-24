@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { AtSign, Heart, MessageCircle, MessageSquareText } from 'lucide-react'
+import { Bell, Heart, MessageCircle, MessageSquareText } from 'lucide-react'
 import { useEffect, useMemo, useRef, type RefObject } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -17,9 +17,9 @@ import type { NotificationTab } from '@/lib/weibo/route/page-descriptor'
 const NOTIFICATION_TABS: Array<{
   value: NotificationTab
   label: string
-  icon: typeof AtSign
+  icon: typeof Bell
 }> = [
-  { value: 'mentions', label: '@我', icon: AtSign },
+  { value: 'mentions', label: '@我', icon: Bell },
   { value: 'comments', label: '评论', icon: MessageSquareText },
   { value: 'likes', label: '赞', icon: Heart },
   { value: 'dms', label: '私信', icon: MessageCircle },

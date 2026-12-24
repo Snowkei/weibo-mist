@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { ArrowUpRightIcon, Search, X } from 'lucide-react'
+import { Search, SlidersHorizontal, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Link } from 'react-router'
 
@@ -19,6 +19,8 @@ import { Spinner } from '@/components/ui/spinner'
 import { useAppSettings } from '@/lib/app-settings-store'
 import { searchQueryOptions } from '@/lib/weibo/data/weibo-data'
 import type { SearchHotQueryItem, SearchUserItem } from '@/lib/weibo/data/weibo-data'
+
+import { AdvancedSearchDialog } from './advanced-search-dialog'
 
 interface SearchCardProps {
   className?: string
@@ -224,6 +226,7 @@ function SearchColumnCard({
 }) {
   const [localQuery, setLocalQuery] = useState('')
   const [localActiveQuery, setLocalActiveQuery] = useState('')
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const query = controlledQuery ?? localQuery
   const activeQuery = controlledActiveQuery ?? localActiveQuery
   const setQuery = onQueryChange ?? setLocalQuery
@@ -272,7 +275,23 @@ function SearchColumnCard({
               </button>
             ) : null}
           </div>
-          <Button type="submit" size="sm" className="shrink-0" disabled={!query.trim()}>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="mist-search-advanced shrink-0 rounded-full"
+            aria-label="高级搜索"
+            title="高级搜索"
+            onClick={() => setAdvancedOpen(true)}
+          >
+            <SlidersHorizontal aria-hidden="true" />
+          </Button>
+          <Button
+            type="submit"
+            size="sm"
+            className="shrink-0 rounded-full"
+            disabled={!query.trim()}
+          >
             搜索
           </Button>
         </div>
@@ -289,6 +308,11 @@ function SearchColumnCard({
         data={searchQuery.data}
         isLoading={searchQuery.isLoading}
         isError={searchQuery.isError}
+      />
+      <AdvancedSearchDialog
+        open={advancedOpen}
+        onOpenChange={setAdvancedOpen}
+        initialQuery={query}
       />
     </div>
   )
@@ -317,6 +341,7 @@ export function SearchCard({
   const [query, setQuery] = useState('')
   const [activeQuery, setActiveQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const [advancedOpen, setAdvancedOpen] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
   const searchQuery = useQuery(searchQueryOptions(activeQuery))
   const handleSearch = () => {
@@ -374,6 +399,20 @@ export function SearchCard({
             ) : null}
           </div>
           <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            className="mist-search-advanced shrink-0"
+            aria-label="高级搜索"
+            title="高级搜索"
+            onClick={() => {
+              setOpen(false)
+              setAdvancedOpen(true)
+            }}
+          >
+            <SlidersHorizontal aria-hidden="true" />
+          </Button>
+          <Button
             type="submit"
             variant="outline"
             size="icon"
@@ -392,16 +431,14 @@ export function SearchCard({
           {activeQuery ? (
             <DropdownMenuGroup>
               <DropdownMenuItem
-                onSelect={() =>
-                  window.open(
-                    `https://s.weibo.com/weibo?q=${encodeURIComponent(activeQuery)}`,
-                    '_blank',
-                    'noopener,noreferrer',
-                  )
-                }
+                onSelect={(event) => {
+                  event.preventDefault()
+                  setOpen(false)
+                  setAdvancedOpen(true)
+                }}
               >
-                <span className="truncate">“{activeQuery}”相关微博</span>
-                <ArrowUpRightIcon />
+                <span className="truncate">在高级搜索中查看“{activeQuery}”</span>
+                <SlidersHorizontal />
               </DropdownMenuItem>
             </DropdownMenuGroup>
           ) : null}
@@ -441,6 +478,11 @@ export function SearchCard({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      <AdvancedSearchDialog
+        open={advancedOpen}
+        onOpenChange={setAdvancedOpen}
+        initialQuery={query}
+      />
     </div>
   )
 }

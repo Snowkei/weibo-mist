@@ -1,7 +1,8 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { ArrowLeft, Pencil } from 'lucide-react'
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import { useAppSettings } from '@/lib/app-settings-store'
 import { useAppShellContext } from '@/lib/weibo/app/app-shell-context'
@@ -74,6 +75,82 @@ function TopicChannelPill({
     >
       {label}
     </button>
+  )
+}
+
+/**
+ * Floating "write with this topic" action pinned to the bottom-right of the
+ * *visible* primary column. The old fixed-right-20 button drifted into the
+ * auxiliary column when the workspace was wider than X's center column.
+ */
+function TopicComposeButton({
+  topic,
+  onCompose,
+}: {
+  topic: string
+  onCompose: (text: string) => void
+}) {
+  const runtime = usePageRuntime()
+  const [column, setColumn] = useState<HTMLElement | null>(null)
+  const [right, setRight] = useState(16)
+
+  useEffect(() => {
+    const scrollRoot = runtime.scrollRootRef.current
+    const found =
+      scrollRoot?.closest<HTMLElement>('[data-primary-column]') ??
+      document.querySelector<HTMLElement>('[data-primary-column]')
+    if (found) {
+      // DOM 节点来自命令式布局，需要同步回 React 以测量悬浮按钮位置。
+      // oxlint-disable-next-line react/set-state-in-effect
+      setColumn(found)
+      return
+    }
+    // Unit tests render TopicPage outside the workspace canvas.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setColumn(null)
+  }, [runtime.page, runtime.scrollRootRef])
+
+  useEffect(() => {
+    if (!column) return
+    let frame = 0
+    const updatePosition = () => {
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(() => {
+        const rect = column.getBoundingClientRect()
+        if (rect.width <= 0) return
+        setRight(Math.max(16, Math.round(window.innerWidth - rect.right + 16)))
+      })
+    }
+    updatePosition()
+    window.addEventListener('resize', updatePosition)
+    window.addEventListener('scroll', updatePosition, true)
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updatePosition)
+    observer?.observe(column)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', updatePosition)
+      window.removeEventListener('scroll', updatePosition, true)
+      observer?.disconnect()
+    }
+  }, [column])
+
+  if (!column) return null
+
+  return createPortal(
+    <button
+      type="button"
+      data-glass-control="true"
+      data-testid="topic-compose"
+      aria-label={`带上话题 #${topic}# 发微博`}
+      title={`带 #${topic}# 发微博`}
+      onClick={() => onCompose(`#${topic}# `)}
+      style={{ right, bottom: 'max(1rem, env(safe-area-inset-bottom))' }}
+      className="mist-topic-compose fixed z-40 grid size-12 place-items-center rounded-full bg-[color:var(--foreground)] text-[color:var(--background)] shadow-[0_10px_30px_rgba(0,0,0,.24),inset_0_1px_0_rgba(255,255,255,.25)] transition-[transform,box-shadow,background-color] duration-200 hover:scale-105 active:scale-95 motion-reduce:transition-none"
+    >
+      <Pencil className="size-[18px]" strokeWidth={2} aria-hidden="true" />
+    </button>,
+    document.body,
   )
 }
 
@@ -179,18 +256,7 @@ export function TopicPage({
         </div>
       </ColumnToolbarDragRegion>
 
-      <button
-        type="button"
-        data-glass-control="true"
-        data-testid="topic-compose"
-        aria-label={`发微博，带上话题 #${topic}#`}
-        title={`带 #${topic}# 发微博`}
-        onClick={() => openComposeDraft?.(`#${topic}# `)}
-        className="fixed right-20 bottom-6 z-40 inline-flex h-11 items-center gap-2 rounded-full bg-[color:var(--foreground)] px-4 text-sm font-medium text-[color:var(--background)] shadow-[0_8px_28px_rgba(0,0,0,.22)] transition-transform duration-200 hover:scale-[1.04] active:scale-95"
-      >
-        <Pencil className="size-4" />
-        <span>参与话题</span>
-      </button>
+      <TopicComposeButton topic={topic} onCompose={(text) => openComposeDraft?.(text)} />
 
       {recovery ? (
         <MweiboTopicRecoveryPrompt recovery={recovery} onRetry={() => void topicQuery.refetch()} />

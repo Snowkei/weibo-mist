@@ -272,6 +272,7 @@ function ComposeForm({ onClose, initialText = '' }: { onClose: () => void; initi
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-0.5">
+            <EmoticonPicker onSelect={(item) => setText((value) => `${value}${item.phrase}`)} />
             <Button
               type="button"
               size="sm"
@@ -284,7 +285,6 @@ function ComposeForm({ onClose, initialText = '' }: { onClose: () => void; initi
             >
               <ImagePlusIcon />
             </Button>
-            <EmoticonPicker onSelect={(item) => setText((value) => `${value}${item.phrase}`)} />
             <Button
               type="button"
               size="sm"

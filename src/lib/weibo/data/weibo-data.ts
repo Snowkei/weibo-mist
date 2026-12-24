@@ -7,6 +7,7 @@
  */
 
 import type { HotSearchType } from '@/lib/app-settings'
+import type { StatusSearchPage } from '@/lib/weibo/data/io/status-search'
 import {
   checkUnreadNotifications,
   loadExploreGroups,
@@ -27,6 +28,7 @@ import {
   loadProfileSearchPosts,
   loadSearch,
   loadStatusComments,
+  loadStatusSearch,
   loadStatusDetail,
   loadStatusLongText,
   loadTopicSearch,
@@ -49,6 +51,21 @@ export {
 // ─── Public re-exports of load* / mutations / IO types (implementation: weibo-io) ───
 
 export type { SearchHotQueryItem, SearchResult, SearchUserItem } from '@/lib/weibo/data/io/search'
+export {
+  DEFAULT_ADVANCED_SEARCH_FILTERS,
+  STATUS_SEARCH_MAX_PAGES,
+  STATUS_SEARCH_PAGE_SIZE,
+  filterAndSortSearchStatuses,
+  hasSearchImage,
+  hasSearchVideo,
+  isOriginalSearchStatus,
+  searchStatusTimestamp,
+  type AdvancedSearchFilters,
+  type SearchStatusKind,
+  type StatusSearchPage,
+  type SearchStatusSort,
+  type SearchStatusTime,
+} from '@/lib/weibo/data/io/status-search'
 
 export type {
   FeedCommentsResult,
@@ -95,6 +112,7 @@ export {
   loadProfileSearchPosts,
   loadSearch,
   loadStatusComments,
+  loadStatusSearch,
   loadStatusDetail,
   loadStatusLongText,
   loadTopicSearch,
@@ -384,6 +402,19 @@ export function searchQueryOptions(query: string) {
     queryFn: () => loadSearch(query),
     enabled: query.trim().length > 0,
     staleTime: 0,
+  }
+}
+
+export function statusSearchInfiniteOptions(query: string) {
+  return {
+    queryKey: ['weibo', 'status-search', query] as const,
+    queryFn: ({ pageParam }: { pageParam: number }) => loadStatusSearch(query, pageParam),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage: StatusSearchPage) =>
+      lastPage.hasMore ? lastPage.page + 1 : undefined,
+    enabled: query.trim().length > 0,
+    staleTime: 60 * 1000,
+    gcTime: 5 * 60 * 1000,
   }
 }
 

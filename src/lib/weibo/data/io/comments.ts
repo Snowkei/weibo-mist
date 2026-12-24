@@ -16,6 +16,7 @@ interface WeiboComment {
   }
   status?: {
     id: string
+    mblogid?: string
     text: string
     user?: {
       id: string
@@ -95,6 +96,7 @@ function adaptComment(comment: WeiboComment) {
     status: comment.status
       ? {
           id: String(comment.status.id),
+          mblogId: comment.status.mblogid ? String(comment.status.mblogid) : null,
           text: comment.status.text || '',
           author: adaptUser(comment.status.user),
         }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type RefObject } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
+import { isFeedItemBlocked, useContentFilter } from '@/lib/content-filter'
 import { PageEmptyState, PageErrorState, PageLoadingState } from '@/lib/weibo/components/page-state'
 import { StatusCard } from '@/lib/weibo/components/status-card'
 import { flattenInfiniteItems } from '@/lib/weibo/data/weibo-data'
@@ -46,8 +47,13 @@ export function InfiniteFeedList({
     isFetchingNextPageRef.current = isFetchingNextPage
   }, [fetchNextPage, isFetchingNextPage])
 
-  const items = useMemo(() => flattenInfiniteItems<FeedItem>(pages), [pages])
-  const hasItems = items.length > 0
+  const contentFilter = useContentFilter()
+  const allItems = useMemo(() => flattenInfiniteItems<FeedItem>(pages), [pages])
+  const items = useMemo(
+    () => allItems.filter((item) => !isFeedItemBlocked(item, contentFilter)),
+    [allItems, contentFilter],
+  )
+  const hasItems = allItems.length > 0
   const showInitialError = Boolean(errorMessage) && !hasItems
   const showFeed = !showInitialError
 
@@ -101,7 +107,12 @@ export function InfiniteFeedList({
               ))}
             </div>
           ) : (
-            <PageEmptyState label={emptyLabel} onRetry={onRetry} />
+            <PageEmptyState
+              label={
+                allItems.length > 0 && items.length === 0 ? '已按内容筛选隐藏这些微博' : emptyLabel
+              }
+              onRetry={onRetry}
+            />
           )
         ) : null}
         {!isLoading && loadMoreErrorMessage ? (

@@ -12,3 +12,5 @@ export * from './io/explore'
 export * from './io/social'
 export * from './io/direct-messages'
 export * from './io/topic'
+
+export * from './io/status-search'

@@ -24,6 +24,7 @@ interface WeiboLikeAttitude {
     }
     status?: {
       id: string
+      mblogid?: string
       text?: string
       user?: {
         id: string
@@ -105,12 +106,18 @@ function adaptLikeAttitude(att: WeiboLikeAttitude) {
   const status = att.comment?.text
     ? {
         id: att.comment.status?.id ? String(att.comment.status.id) : '',
+        mblogId: att.comment.status?.mblogid
+          ? String(att.comment.status.mblogid)
+          : att.comment.status?.id
+            ? String(att.comment.status.id)
+            : null,
         text: att.comment.reply_original_text ?? att.comment.text,
         author: adaptUser(att.comment.user),
       }
     : att.page_info?.content2
       ? {
           id: att.page_info.mblogid ? String(att.page_info.mblogid) : '',
+          mblogId: att.page_info.mblogid ? String(att.page_info.mblogid) : null,
           text: att.page_info.content2,
           author: {
             id: att.page_info.uidPageInfo ?? '',
@@ -120,6 +127,7 @@ function adaptLikeAttitude(att: WeiboLikeAttitude) {
         }
       : {
           id: '',
+          mblogId: null,
           text: '',
           author: adaptUser(undefined),
         }

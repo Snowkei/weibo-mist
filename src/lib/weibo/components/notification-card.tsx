@@ -3,6 +3,7 @@ import { memo } from 'react'
 import { Link } from 'react-router'
 
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
+import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 import { MentionInlineText } from '@/lib/weibo/components/status-text'
 import { UnreadBadge } from '@/lib/weibo/components/unread-badge'
 import { UserHoverCard } from '@/lib/weibo/components/user-hover-card'
@@ -13,6 +14,7 @@ import type {
   LikeNotification,
   MentionNotification,
   NotificationItem,
+  NotificationStatusTarget,
 } from '@/lib/weibo/models/notification'
 
 function isCommentNotification(item: NotificationItem): item is CommentNotification {
@@ -29,6 +31,26 @@ function isLikeNotification(item: NotificationItem): item is LikeNotification {
 
 function isDirectMessageNotification(item: NotificationItem): item is DirectMessageNotification {
   return 'kind' in item && item.kind === 'dm'
+}
+
+/** The original status an inbox row opens; DMs have no status target. */
+export function getNotificationStatusTarget(
+  item: NotificationItem,
+): NotificationStatusTarget | null {
+  if (isDirectMessageNotification(item)) return null
+  if (isMentionNotification(item)) {
+    const mentioned = item.status
+    if (!mentioned?.id || !mentioned.author?.id) return null
+    return {
+      id: mentioned.id,
+      mblogId: mentioned.mblogId ?? item.mblogId ?? null,
+      text: mentioned.textRaw ?? '',
+      author: mentioned.author,
+    }
+  }
+  const status = item.status
+  if (!status?.id || !status.author?.id || !status.text) return null
+  return status
 }
 
 function NotificationHeader({
@@ -110,29 +132,12 @@ function CommentNotificationContent({ item }: { item: CommentNotification }) {
 }
 
 function MentionNotificationContent({ item }: { item: MentionNotification }) {
+  // The mention notification is the original Weibo itself. Rendering its text
+  // twice (plain row + quoted excerpt) made the @我 inbox read as repeated spam.
   return (
-    <div className="flex flex-col gap-3">
-      <p className="text-foreground text-sm">
-        <MentionInlineText text={item.textRaw} />
-      </p>
-      {item.status && (
-        <div className="border-border/70 bg-muted/40 flex flex-col gap-2 border p-3">
-          <div className="flex flex-col gap-1">
-            <UserHoverCard uid={item.status.author.id}>
-              <Link
-                to={`/n/${encodeURIComponent(item.status.author.name)}`}
-                className="text-sm hover:underline"
-              >
-                @{item.status.author.name}
-              </Link>
-            </UserHoverCard>
-            <p className="text-foreground text-sm">
-              <MentionInlineText text={item.status.textRaw} />
-            </p>
-          </div>
-        </div>
-      )}
-    </div>
+    <p className="text-foreground text-[15px] leading-relaxed whitespace-pre-wrap">
+      <MentionInlineText text={item.textRaw || item.status.textRaw} />
+    </p>
   )
 }
 
@@ -193,12 +198,40 @@ export const NotificationCard = memo(function NotificationCard({
   item: NotificationItem
   className?: string
 }) {
+  const runtime = usePageRuntime()
+  const target = getNotificationStatusTarget(item)
+
+  const openTarget = () => {
+    if (!target) return
+    runtime.openStatus({
+      id: target.id,
+      mblogId: target.mblogId ?? null,
+      author: target.author,
+    })
+  }
+
   return (
     <Card
       className={cn(
         'gap-4 rounded-none border-x-0 border-t-0 bg-transparent py-4 shadow-none',
+        target &&
+          'hover:bg-muted/35 focus-visible:bg-muted/50 cursor-pointer transition-colors duration-200 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--mist-accent,#3b82f6)]',
         className,
       )}
+      role={target ? 'link' : undefined}
+      tabIndex={target ? 0 : undefined}
+      aria-label={target ? '查看原微博' : undefined}
+      onClick={(event) => {
+        if ((event.target as HTMLElement).closest('a, button')) return
+        openTarget()
+      }}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || !target) return
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault()
+          openTarget()
+        }
+      }}
     >
       <NotificationHeader
         user={item.user}

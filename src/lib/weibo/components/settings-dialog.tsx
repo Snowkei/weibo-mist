@@ -1,4 +1,5 @@
 import {
+  Filter,
   Image,
   Info,
   ListOrdered,
@@ -44,6 +45,7 @@ import { CUSTOM_THEME_PRESETS } from '@/lib/custom-theme'
 import { isRemoteFont, loadFont, type RemoteFontFamily } from '@/lib/font-loader'
 import { browsingHistoryStore } from '@/lib/weibo/hooks/use-browsing-history'
 
+import { SettingsContentFilterSection } from './settings-content-filter-section'
 import { SettingsCardsSection, SettingsFeedSection } from './settings-content-section'
 import {
   defaultsFor,
@@ -67,6 +69,7 @@ const SETTINGS_MODULES = [
   { id: 'font', label: '字体', icon: Type },
   { id: 'navigation', label: '导航布局', icon: PanelLeft },
   { id: 'feed', label: '信息流', icon: Rows3 },
+  { id: 'filter', label: '内容筛选', icon: Filter },
   { id: 'cards', label: '卡片', icon: PanelsTopLeft },
   { id: 'media', label: '媒体', icon: Image },
   { id: 'actions', label: '操作', icon: ListOrdered },
@@ -432,6 +435,8 @@ export function SettingsDialog({ open, onOpenChange, forceMount = false }: Setti
               {activeModule === 'feed' ? (
                 <SettingsFeedSection updateSettings={trackedUpdateSettings} />
               ) : null}
+
+              {activeModule === 'filter' ? <SettingsContentFilterSection /> : null}
 
               {activeModule === 'cards' ? (
                 <SettingsCardsSection

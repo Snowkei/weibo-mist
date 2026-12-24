@@ -16,7 +16,7 @@ const TIME_FORMATTER = new Intl.DateTimeFormat('en-GB', {
  * Parse Weibo API date string: "Tue Apr 08 10:00:00 +0800 2026"
  * Converts the serialized Weibo timestamp into an absolute Date.
  */
-function parseWeiboDate(dateStr: string): Date | null {
+export function parseWeiboDate(dateStr: string): Date | null {
   if (!dateStr) return null
 
   const parts = dateStr.trim().split(/\s+/)

@@ -79,10 +79,12 @@ function adaptMentionNotification(status: WeiboStatus) {
     user: adaptUser(status.user as Parameters<typeof adaptUser>[0]),
     status: {
       id: String(status.id ?? ''),
+      mblogId: status.mblogid ? String(status.mblogid) : null,
       text: feedItem.text,
       textRaw: status.text_raw || feedItem.text,
       author: adaptUser(status.user as Parameters<typeof adaptUser>[0]),
     },
+    mblogId: status.mblogid ? String(status.mblogid) : null,
     createdAtLabel: parseWeiboDate(status.created_at),
     source: status.source,
   }

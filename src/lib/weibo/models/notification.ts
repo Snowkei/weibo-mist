@@ -2,6 +2,14 @@ import type { FeedAuthor } from './feed'
 
 interface NotificationAuthor extends FeedAuthor {}
 
+/** The status a notification points back to (route: /authorId/mblogId). */
+export interface NotificationStatusTarget {
+  id: string
+  mblogId?: string | null
+  text: string
+  author: NotificationAuthor
+}
+
 /** Comment notification with reply reference (similar to retweet relationship) */
 export interface CommentNotification {
   id: string
@@ -10,11 +18,7 @@ export interface CommentNotification {
   /** Commenter */
   user: NotificationAuthor
   /** The weibo being commented */
-  status?: {
-    id: string
-    text: string
-    author: NotificationAuthor
-  }
+  status?: NotificationStatusTarget
   /** The comment being replied to (if this is a reply) */
   replyComment?: {
     id: string
@@ -35,10 +39,12 @@ export interface MentionNotification {
   /** The status where user was mentioned */
   status: {
     id: string
-    text: string
+    mblogId?: string | null
     textRaw: string
     author: NotificationAuthor
   }
+  /** Original status id/mblogId for opening the detail page. */
+  mblogId?: string | null
   createdAtLabel: string
   source?: string
 }
@@ -49,11 +55,7 @@ export interface LikeNotification {
   /** User who liked */
   user: NotificationAuthor
   /** The liked weibo */
-  status: {
-    id: string
-    text: string
-    author: NotificationAuthor
-  }
+  status: NotificationStatusTarget
   createdAtLabel: string
   source?: string
 }
