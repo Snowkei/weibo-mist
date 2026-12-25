@@ -17,7 +17,7 @@ import { HomeIcon } from '@/components/ui/home'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { UserIcon } from '@/components/ui/user'
 import { ZapOffIcon } from '@/components/ui/zap-off'
-import type { AppTheme, HomeTab } from '@/lib/app-settings'
+import type { AppTheme, HomeTab, NavigationItemId } from '@/lib/app-settings'
 import { useAppSettings, useShallow } from '@/lib/app-settings-store'
 import { RailControl } from '@/lib/weibo/components/rail-control'
 import { ThemeModeToggle } from '@/lib/weibo/components/theme-mode-toggle'
@@ -46,6 +46,7 @@ function NavButton({
   unreadCount = 0,
   disabled,
   pressable = false,
+  order,
 }: {
   children: React.ReactNode
   label: React.ReactNode
@@ -60,6 +61,7 @@ function NavButton({
   unreadCount?: number
   disabled?: boolean
   pressable?: boolean
+  order?: number
 }) {
   const shouldReduceMotion = useReducedMotion()
   const hasUnread = Number.isFinite(unreadCount) && unreadCount > 0
@@ -67,7 +69,9 @@ function NavButton({
   const size = showLabel ? 'default' : 'icon'
   const sharedClassName = cn(
     'mist-nav-item relative isolate h-11 gap-3 rounded-full',
-    showLabel ? 'w-full justify-start px-3.5 text-[15px] font-medium' : 'size-11',
+    showLabel
+      ? 'w-full justify-start px-3.5 text-[15px] font-medium'
+      : '!size-11 shrink-0 justify-center !p-0',
     variant === 'default' && 'mist-primary-action',
     isActive && 'text-foreground font-semibold',
     pressable && 'active:scale-[0.96]',
@@ -111,6 +115,7 @@ function NavButton({
       {...linkProps}
       className={cn(buttonVariants({ variant: variant ?? 'ghost', size }), sharedClassName)}
       onClick={onClick}
+      style={{ order }}
     >
       {content}
     </a>
@@ -121,6 +126,7 @@ function NavButton({
       {...linkProps}
       className={cn(buttonVariants({ variant: variant ?? 'ghost', size }), sharedClassName)}
       onClick={onClick}
+      style={{ order }}
     >
       {content}
     </Link>
@@ -135,6 +141,7 @@ function NavButton({
       size={size}
       disabled={disabled}
       static={!pressable}
+      style={{ order }}
     >
       {content}
     </Button>
@@ -204,6 +211,7 @@ export function NavigationRail({
     showDMs,
     showProfile,
     showCompose,
+    navigationItemOrder,
     sidebarCollapsed,
   } = useAppSettings(
     useShallow((state) => ({
@@ -216,6 +224,7 @@ export function NavigationRail({
       showDMs: state.navigation.showDMs,
       showProfile: state.navigation.showProfile,
       showCompose: state.navigation.showCompose,
+      navigationItemOrder: state.navigation.navigationItemOrder,
       sidebarCollapsed: state.navigation.sidebarCollapsed,
     })),
   )
@@ -258,6 +267,8 @@ export function NavigationRail({
         Math.max(0, unreadCounts?.dm ?? 0)
       : 0
 
+  const navOrder = (id: NavigationItemId) => navigationItemOrder.indexOf(id)
+
   return (
     <TooltipProvider>
       <motion.aside
@@ -266,8 +277,8 @@ export function NavigationRail({
         transition={{ duration: 0.24, ease: railEase }}
         className={cn(
           'mist-nav-rail scrollbar-none flex h-full min-h-0 flex-col overflow-hidden bg-card/70 py-3 backdrop-blur-2xl backdrop-saturate-150 md:py-4 xl:py-5',
-          isCollapsed && 'items-center',
-          isXl ? 'px-3' : isCollapsed ? 'w-10 px-1 md:w-14' : 'w-[204px] px-3',
+          isCollapsed && 'items-center !px-0',
+          isXl ? 'px-3' : isCollapsed ? 'w-14 px-0' : 'w-[204px] px-3',
         )}
         style={isXl ? { width: isCollapsed ? 56 : 204 } : undefined}
       >
@@ -315,17 +326,19 @@ export function NavigationRail({
                     : '/mygroups'
               }
               onClick={onPrimaryNavigate}
+              order={navOrder('home')}
             >
               <HomeIcon aria-hidden="true" data-icon={isCollapsed ? undefined : 'inline-start'} />
             </NavButton>
 
             <NavButton
-              label="关注分组"
-              ariaLabel="关注分组"
+              label="分组"
+              ariaLabel="分组"
               showLabel={!isCollapsed}
               isActive={isFollowGroupsPage}
               to="/mygroups?view=groups"
               onClick={onPrimaryNavigate}
+              order={navOrder('groups')}
             >
               <FolderHeart
                 aria-hidden="true"
@@ -341,6 +354,7 @@ export function NavigationRail({
                 isActive={pageKind === 'explore'}
                 to="/hot/weibo/102803"
                 onClick={onPrimaryNavigate}
+                order={navOrder('explore')}
               >
                 <CompassIcon
                   aria-hidden="true"
@@ -358,6 +372,7 @@ export function NavigationRail({
                 to={favoritesHref ?? undefined}
                 disabled={!favoritesHref}
                 onClick={onPrimaryNavigate}
+                order={navOrder('favorites')}
               >
                 <BookmarkIcon
                   aria-hidden="true"
@@ -374,6 +389,7 @@ export function NavigationRail({
                 isActive={pageKind === 'history'}
                 to="/history"
                 onClick={onPrimaryNavigate}
+                order={navOrder('history')}
               >
                 <HistoryIcon
                   aria-hidden="true"
@@ -391,6 +407,7 @@ export function NavigationRail({
                 unreadCount={unreadTotal}
                 to="/chat/inbox"
                 onClick={onPrimaryNavigate}
+                order={navOrder('notifications')}
               >
                 <BellIcon aria-hidden="true" data-icon={isCollapsed ? undefined : 'inline-start'} />
               </NavButton>
@@ -405,13 +422,14 @@ export function NavigationRail({
                 to={profileHref ?? undefined}
                 disabled={!profileHref}
                 onClick={onPrimaryNavigate}
+                order={navOrder('profile')}
               >
                 <UserIcon aria-hidden="true" data-icon={isCollapsed ? undefined : 'inline-start'} />
               </NavButton>
             )}
 
             {showCompose && (
-              <div className="mt-2 w-full">
+              <div className="mt-2 w-full" style={{ order: navOrder('compose') }}>
                 <NavButton
                   label="发微博"
                   ariaLabel="发微博"

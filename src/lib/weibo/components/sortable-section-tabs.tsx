@@ -1,5 +1,5 @@
 import { cn } from 'cn'
-import { ArrowLeft, ArrowRight, RotateCcw, SlidersHorizontal } from 'lucide-react'
+import { ArrowLeft, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { motion, useReducedMotion } from 'motion/react'
 import { type ReactNode, useEffect, useId, useRef } from 'react'
 
@@ -15,6 +15,7 @@ import {
 import { RefreshCWIcon } from '@/components/ui/refresh-cw'
 import { useImmersiveHeaderClassName } from '@/lib/weibo/app/immersive-header'
 import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
+import { SortableOrderList } from '@/lib/weibo/components/sortable-order-list'
 import type { TabOption } from '@/lib/weibo/tab-order'
 import {
   ColumnToolbarDragRegion,
@@ -122,6 +123,7 @@ export function SectionTabsHeader<Value extends string>({
             ref={tabListRef}
             role="tablist"
             aria-label={tabListLabel}
+            data-liquid-tabs="fit"
             className="flex min-w-0 flex-1 scrollbar-none items-center gap-0.5 overflow-x-auto overscroll-x-contain"
           >
             {options.map((option) => {
@@ -183,11 +185,11 @@ interface TabOrderDialogProps {
   description: string
   listLabel: string
   items: TabOption[]
-  onMove: (value: string, direction: -1 | 1) => void
+  onReorder: (nextOrder: string[]) => void
   onReset: () => void
 }
 
-/** 顺序调整即时生效；同样由设置快照统一持久化与备份。 */
+/** 拖动排序即时生效；同样由设置快照统一持久化与备份。 */
 export function TabOrderDialog({
   open,
   onOpenChange,
@@ -195,7 +197,7 @@ export function TabOrderDialog({
   description,
   listLabel,
   items,
-  onMove,
+  onReorder,
   onReset,
 }: TabOrderDialogProps) {
   return (
@@ -205,49 +207,14 @@ export function TabOrderDialog({
           <DialogTitle>{title}</DialogTitle>
           <DialogDescription>{description}</DialogDescription>
         </DialogHeader>
-        <div
-          role="list"
-          aria-label={listLabel}
-          className="flex max-h-[min(48vh,380px)] flex-col gap-1 overflow-y-auto pr-1"
-        >
-          {items.map((item, index) => (
-            <div
-              key={item.value}
-              role="listitem"
-              data-tab-order-key={item.value}
-              className="mist-group-row flex items-center gap-1 rounded-xl px-3 py-2"
-            >
-              <span className="text-muted-foreground w-5 shrink-0 text-center text-[11px] tabular-nums">
-                {index + 1}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-[14px] font-medium">{item.label}</span>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                className="rounded-full"
-                aria-label={`${item.label} 左移`}
-                disabled={index === 0}
-                onClick={() => onMove(item.value, -1)}
-              >
-                <ArrowLeft aria-hidden="true" className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                className="rounded-full"
-                aria-label={`${item.label} 右移`}
-                disabled={index === items.length - 1}
-                onClick={() => onMove(item.value, 1)}
-              >
-                <ArrowRight aria-hidden="true" className="size-3.5" />
-              </Button>
-            </div>
-          ))}
-        </div>
+        <SortableOrderList
+          items={items.map((item) => ({ id: item.value, label: item.label }))}
+          ariaLabel={listLabel}
+          onReorder={onReorder}
+          showIndex
+        />
         <p className="text-muted-foreground text-xs leading-relaxed">
-          调整立即生效，顺序会随“备份与恢复”一起导出和还原。
+          按住左侧拖动柄上下拖动即可排序，松手立即生效；顺序会随“备份与恢复”一起导出和还原。
         </p>
         <DialogFooter className="flex-row items-center justify-between gap-2 sm:justify-between">
           <Button

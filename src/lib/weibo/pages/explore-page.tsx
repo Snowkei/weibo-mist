@@ -13,7 +13,7 @@ import {
 } from '@/lib/weibo/data/weibo-data'
 import type { ExploreGroup } from '@/lib/weibo/models/explore'
 import type { TimelinePage } from '@/lib/weibo/models/feed'
-import { exploreTabOptions, moveTabOrder, type TabOption } from '@/lib/weibo/tab-order'
+import { exploreTabOptions, type TabOption } from '@/lib/weibo/tab-order'
 
 function resetMainScrollAfterRouteChange(resetMainScroll: () => void) {
   requestAnimationFrame(resetMainScroll)
@@ -69,13 +69,13 @@ export function ExplorePage({ source }: ExplorePageProps = {}) {
   const isLoading = timelineQuery.isLoading
   const isRefreshing = timelineQuery.isFetching && !isFetchingNextPage && !isLoading
 
-  const wasRefreshingRef = useRef(false)
+  const manualRefreshRef = useRef(false)
 
   useEffect(() => {
-    if (wasRefreshingRef.current && !isRefreshing) {
+    if (manualRefreshRef.current && !isRefreshing) {
+      manualRefreshRef.current = false
       runtime.scrollToTop()
     }
-    wasRefreshingRef.current = isRefreshing
   }, [isRefreshing, runtime])
 
   const handleGroupClick = (group: ExploreGroup) => {
@@ -89,10 +89,9 @@ export function ExplorePage({ source }: ExplorePageProps = {}) {
   const activeGroupLabel =
     activeGroup?.title ?? groupOptions.find((option) => option.value === groupId)?.label ?? '热门'
 
-  const moveGroup = (value: string, direction: -1 | 1) => {
-    const ids = groupOptions.map((option) => option.value)
-    const nextOrder = moveTabOrder(ids, value, direction)
-    if (nextOrder !== ids) {
+  const reorderGroups = (nextOrder: string[]) => {
+    const currentOrder = groupOptions.map((option) => option.value)
+    if (nextOrder.some((value, index) => value !== currentOrder[index])) {
       void updateSettings({ tabs: { exploreGroupOrder: nextOrder } })
     }
   }
@@ -113,7 +112,10 @@ export function ExplorePage({ source }: ExplorePageProps = {}) {
           }
         }}
         onManage={() => setOrderDialogOpen(true)}
-        onRefresh={() => void timelineQuery.refetch()}
+        onRefresh={() => {
+          manualRefreshRef.current = true
+          void timelineQuery.refetch()
+        }}
         isRefreshing={isRefreshing}
       />
       <TabOrderDialog
@@ -123,7 +125,7 @@ export function ExplorePage({ source }: ExplorePageProps = {}) {
         description="调整探索页顶部标签的排列顺序。每个标签都会打开对应的探索频道，调整后立即生效。"
         listLabel="探索标签顺序"
         items={groupOptions}
-        onMove={moveGroup}
+        onReorder={reorderGroups}
         onReset={() => void updateSettings({ tabs: { exploreGroupOrder: [] } })}
       />
 

@@ -1,11 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+const { mweiboFetchMock } = vi.hoisted(() => ({ mweiboFetchMock: vi.fn() }))
+vi.mock('@/lib/weibo/services/m-weibo-client', () => ({ mweiboFetch: mweiboFetchMock }))
 import {
   adaptDirectMessagesResponse,
+  clearDirectMessageUnread,
   findDirectMessageEntries,
+  markAllDirectMessagesRead,
 } from '@/lib/weibo/data/io/direct-messages'
+import type { DirectMessageNotification } from '@/lib/weibo/models/notification'
 
 describe('direct message adapter', () => {
+  beforeEach(() => mweiboFetchMock.mockReset())
   it('finds and adapts recent_messages from the WebIM payload', () => {
     const payload = {
       data: {
@@ -151,6 +157,49 @@ describe('direct message adapter', () => {
     ).toMatchObject({
       text: 'hi',
       user: { id: '3', name: '微博用户' },
+    })
+  })
+})
+
+describe('direct message read state', () => {
+  it('uses the official WebIM form for direct and group conversations', async () => {
+    mweiboFetchMock.mockResolvedValue({ result: true })
+
+    await clearDirectMessageUnread({ conversationId: '7001', conversationType: 'user' })
+    expect(mweiboFetchMock.mock.calls[0]?.[0]).toBe(
+      'https://api.weibo.com/webim/2/direct_messages/set_unread_count.json',
+    )
+    expect(mweiboFetchMock.mock.calls[0]?.[1]).toEqual({
+      method: 'POST',
+      body: { type: '2', is_folder: '1', uid: '7001', source: '209678993' },
+    })
+
+    await clearDirectMessageUnread({ conversationId: 'g-9', conversationType: 'group' })
+    expect(mweiboFetchMock.mock.calls[1]?.[0]).toBe(
+      'https://api.weibo.com/webim/groupchat/clear_unread.json',
+    )
+    expect(mweiboFetchMock.mock.calls[1]?.[1]).toEqual({
+      method: 'POST',
+      body: { id: 'g-9', source: '209678993' },
+    })
+  })
+
+  it('reports only conversations that were actually cleared', async () => {
+    mweiboFetchMock
+      .mockResolvedValueOnce({ result: true })
+      .mockRejectedValueOnce(new Error('network'))
+    const items = [
+      { kind: 'dm', id: 'dm-a', conversationId: 'a', conversationType: 'user', unread: 2 },
+      { kind: 'dm', id: 'dm-b', conversationId: 'b', conversationType: 'user', unread: 3 },
+    ] as DirectMessageNotification[]
+
+    const result = await markAllDirectMessagesRead(items)
+    expect(result).toMatchObject({
+      cleared: 1,
+      total: 2,
+      failed: 1,
+      unreadCleared: 2,
+      clearedIds: ['dm-a'],
     })
   })
 })

@@ -383,6 +383,39 @@ describe('AuxiliaryColumnView navigation', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '310')
   })
 
+  it('clamps auxiliary resizing to the space left inside the viewport', async () => {
+    const onWidthChange = vi.fn(async () => {})
+    render(
+      <AppShellContextProvider value={shellContext}>
+        <DndContext>
+          <SortableContext items={['column-1']} strategy={horizontalListSortingStrategy}>
+            <AuxiliaryColumnView
+              column={{ id: 'column-1', source: { kind: 'home', tab: 'following' } }}
+              columnWidthPx={420}
+              index={0}
+              columnCount={1}
+              sortingDisabled
+              shouldReduceMotion
+              onMove={vi.fn()}
+              onRemove={vi.fn()}
+              onWidthChange={onWidthChange}
+              maxWidth={500}
+            />
+          </SortableContext>
+        </DndContext>
+      </AppShellContextProvider>,
+    )
+
+    const handle = screen.getByRole('separator', { name: '调整我关注的列宽' })
+    expect(handle).toHaveAttribute('aria-valuemax', '500')
+    fireEvent.pointerDown(handle, { button: 0, isPrimary: true, pointerId: 1, clientX: 100 })
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 500 })
+    fireEvent.pointerUp(handle, { pointerId: 1 })
+
+    await waitFor(() => expect(onWidthChange).toHaveBeenCalledWith('column-1', 500))
+    expect(handle).toHaveAttribute('aria-valuenow', '500')
+  })
+
   it('opens profiles, topics, follows, and notifications inside the column', async () => {
     const user = userEvent.setup()
     renderColumn({ kind: 'home', tab: 'following' })

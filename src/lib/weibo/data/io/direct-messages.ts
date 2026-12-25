@@ -198,6 +198,12 @@ export function adaptDirectMessagesResponse(payload: unknown, myUid?: string): N
     const unread = Number(
       message.unread ?? message.unread_count ?? item.unread_count ?? item.unread,
     )
+    const contactRecord = asRecord(item.user)
+    const conversationType = contactsPayload && contactRecord?.type === 2 ? 'group' : 'user'
+    const conversationId =
+      conversationType === 'group'
+        ? textField(item, ['idstr', 'id', 'conversation_id']) || user.id
+        : user.id
     items.push({
       kind: 'dm',
       id,
@@ -206,6 +212,8 @@ export function adaptDirectMessagesResponse(payload: unknown, myUid?: string): N
       createdAtLabel,
       source: textField(message, ['source', 'from_source']) || '私信',
       unread: Number.isFinite(unread) ? unread : 0,
+      conversationId,
+      conversationType,
     })
     if (contactsPayload && asRecord(item.user)?.type === 2) {
       const last = items[items.length - 1]
@@ -234,4 +242,64 @@ export async function loadDirectMessages(cursor?: string | null): Promise<Notifi
     throw new Error(code ? `WebIM ${code}：${detail}` : detail)
   }
   return adaptDirectMessagesResponse(payload)
+}
+
+/**
+ * 清除单个会话的未读计数。使用微博 WebIM 自身调用的接口与参数：
+ * 单聊 set_unread_count（type=2），群聊 groupchat/clear_unread。
+ */
+export async function clearDirectMessageUnread(
+  item: Pick<DirectMessageNotification, 'conversationId' | 'conversationType'>,
+): Promise<void> {
+  const id = item.conversationId?.trim()
+  if (!id) throw new Error('缺少会话标识，无法标记已读')
+  const isGroup = item.conversationType === 'group'
+  const url = isGroup
+    ? 'https://api.weibo.com/webim/groupchat/clear_unread.json'
+    : 'https://api.weibo.com/webim/2/direct_messages/set_unread_count.json'
+  const body: Record<string, string> = isGroup
+    ? { id, source: '209678993' }
+    : { type: '2', is_folder: '1', uid: id, source: '209678993' }
+  const payload = await mweiboFetch<UnknownRecord>(url, { method: 'POST', body })
+  const code = payload.error_code ?? payload.error ?? payload.errno
+  if (code || payload.msg === '服务异常' || payload.ok === 0) {
+    const detail = textField(payload, ['msg', 'message', 'error']) || '标记已读失败'
+    throw new Error(
+      typeof code === 'string' || typeof code === 'number' ? `${code}：${detail}` : detail,
+    )
+  }
+}
+
+/** 逐个标记未读会话，串行并留出间隔，避免瞬时并发触发 WebIM 限频。 */
+export async function markAllDirectMessagesRead(items: DirectMessageNotification[]): Promise<{
+  cleared: number
+  total: number
+  failed: number
+  unreadCleared: number
+  clearedIds: string[]
+}> {
+  const targets = items
+    .filter((item) => (item.unread ?? 0) > 0)
+    .slice(0, 50)
+    .sort(
+      (a, b) => (a.conversationType === 'group' ? 1 : 0) - (b.conversationType === 'group' ? 1 : 0),
+    )
+  let cleared = 0
+  let failed = 0
+  let unreadCleared = 0
+  const clearedIds: string[] = []
+  for (const [index, item] of targets.entries()) {
+    try {
+      await clearDirectMessageUnread(item)
+      cleared += 1
+      unreadCleared += item.unread ?? 0
+      clearedIds.push(item.id)
+    } catch {
+      failed += 1
+    }
+    if (index < targets.length - 1) {
+      await new Promise((resolve) => setTimeout(resolve, 140))
+    }
+  }
+  return { cleared, total: targets.length, failed, unreadCleared, clearedIds }
 }

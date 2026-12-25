@@ -81,25 +81,18 @@ function CommentModalForm({
   const uid = getCurrentUserUid()
   const queryClient = useQueryClient()
   const mutation = useMutation({
-    mutationFn: async (
-      input: { target: ComposeTarget; text: string; alsoSecondaryAction: boolean },
-      context: unknown,
-    ) => {
-      const imagePids: string[] = []
-      for (const image of images) {
-        imagePids.push((await uploadComposeImage(image.file, uid)).pid)
-      }
-      const submit = submitComposeAction as unknown as (
-        payload: typeof input & { imagePids?: string[] },
-        mutationContext: unknown,
-      ) => Promise<void>
-      await submit(
-        {
-          ...input,
-          ...(imagePids.length > 0 ? { imagePids } : {}),
-        },
-        context,
-      )
+    mutationFn: async (input: {
+      target: ComposeTarget
+      text: string
+      alsoSecondaryAction: boolean
+    }) => {
+      const uploaded = await Promise.all(images.map((image) => uploadComposeImage(image.file, uid)))
+      await submitComposeAction({
+        ...input,
+        ...(uploaded.length > 0
+          ? { images: uploaded.map(({ pid, type }) => ({ pid, type })) }
+          : {}),
+      })
     },
     onMutate: () => {
       if (target.mode !== 'comment') return undefined

@@ -129,21 +129,18 @@ describe('CommentModal', () => {
     const { submitComposeAction } = await import('@/lib/weibo/data/weibo-io')
 
     await waitFor(() => {
-      expect(vi.mocked(submitComposeAction)).toHaveBeenCalledWith(
-        {
-          target: {
-            kind: 'status',
-            mode: 'comment',
-            statusId: '1',
-            targetCommentId: null,
-            authorName: 'Alice',
-            excerpt: 'hello',
-          },
-          text: '太酷了[色]',
-          alsoSecondaryAction: true,
+      expect(vi.mocked(submitComposeAction)).toHaveBeenCalledWith({
+        target: {
+          kind: 'status',
+          mode: 'comment',
+          statusId: '1',
+          targetCommentId: null,
+          authorName: 'Alice',
+          excerpt: 'hello',
         },
-        expect.anything(),
-      )
+        text: '太酷了[色]',
+        alsoSecondaryAction: true,
+      })
     })
 
     await waitFor(() => {

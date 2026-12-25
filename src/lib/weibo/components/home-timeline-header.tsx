@@ -129,6 +129,7 @@ export function HomeTimelineHeader({
             ref={tabListRef}
             role="tablist"
             aria-label={tabListLabel}
+            data-liquid-tabs="fit"
             className="flex min-w-0 flex-1 scrollbar-none items-center gap-0.5 overflow-x-auto overscroll-x-contain"
           >
             {options.map((option) => {

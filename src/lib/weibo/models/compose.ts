@@ -25,8 +25,13 @@ export interface SubmitComposeInput {
   target: ComposeTarget
   text: string
   alsoSecondaryAction: boolean
-  /** Uploaded Weibo pic IDs for the comment or repost's own attachments. */
-  imagePids?: string[]
+  /** Uploaded attachments for the comment or repost; Weibo expects the same object array as statuses. */
+  images?: ComposeImageAttachment[]
+}
+
+export interface ComposeImageAttachment {
+  pid: string
+  type: string
 }
 
 export function composeTargetFromFeedItem(item: FeedItem, mode: ComposeMode): ComposeTarget {

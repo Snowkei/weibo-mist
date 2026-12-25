@@ -79,17 +79,18 @@ export function FollowGroupsPage() {
   const isTimelineLoading =
     timelineQuery.isLoading || (Boolean(activeGid) && timelineQuery.isPending)
 
-  const wasRefreshingRef = useRef(false)
+  const manualRefreshRef = useRef(false)
   const isRefreshing =
     timelineQuery.isFetching && !timelineQuery.isFetchingNextPage && !isTimelineLoading
   useEffect(() => {
-    if (wasRefreshingRef.current && !isRefreshing) {
+    if (manualRefreshRef.current && !isRefreshing) {
+      manualRefreshRef.current = false
       runtime.scrollToTop()
     }
-    wasRefreshingRef.current = isRefreshing
   }, [isRefreshing, runtime])
 
   const handleRefresh = useCallback(() => {
+    manualRefreshRef.current = true
     void timelineQuery.refetch()
   }, [timelineQuery])
 
@@ -112,10 +113,10 @@ export function FollowGroupsPage() {
   return (
     <div className="relative">
       <HomeTimelineHeader
-        title="关注分组"
-        tabListLabel="我的关注分组"
-        manageLabel="管理关注分组标签"
-        activeTitle={activeGroup?.title || '关注分组'}
+        title="分组"
+        tabListLabel="我的分组"
+        manageLabel="管理分组标签"
+        activeTitle={activeGroup?.title || '分组'}
         tabs={groupOptions}
         groups={[]}
         activeTabValue={activeGid ? `group:${activeGid}` : 'tab:following'}
@@ -128,11 +129,11 @@ export function FollowGroupsPage() {
       {groupsQuery.isPending ? (
         <div className="text-muted-foreground flex min-h-52 flex-col items-center justify-center gap-3 text-sm">
           <Spinner size="sm" />
-          正在读取关注分组…
+          正在读取分组…
         </div>
       ) : groupsQuery.isError ? (
         <div className="flex min-h-52 flex-col items-center justify-center gap-3 px-6 text-center">
-          <div className="text-foreground text-[15px] font-semibold">关注分组加载失败</div>
+          <div className="text-foreground text-[15px] font-semibold">分组加载失败</div>
           <div className="text-muted-foreground text-sm">
             {groupsQuery.error instanceof Error
               ? groupsQuery.error.message
@@ -153,7 +154,7 @@ export function FollowGroupsPage() {
           <div className="bg-muted/70 text-muted-foreground grid size-12 place-items-center rounded-2xl">
             <FolderHeart aria-hidden="true" className="size-5" />
           </div>
-          <div className="text-foreground text-[16px] font-semibold">还没有自定义关注分组</div>
+          <div className="text-foreground text-[16px] font-semibold">还没有自定义分组</div>
           <div className="text-muted-foreground max-w-[320px] text-sm leading-6">
             新建一个分组后，它会出现在这里和首页顶部，方便随时查看该分组里的微博。
           </div>
@@ -163,7 +164,7 @@ export function FollowGroupsPage() {
             className="mt-1 rounded-full"
             onClick={() => setDialogOpen(true)}
           >
-            新建关注分组
+            新建分组
           </Button>
         </div>
       ) : (

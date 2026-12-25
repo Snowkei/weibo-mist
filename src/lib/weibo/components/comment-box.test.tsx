@@ -98,14 +98,11 @@ describe('CommentBox', () => {
     fireEvent.click(screen.getByRole('button', { name: '发布评论' }))
 
     await waitFor(() => {
-      expect(vi.mocked(submitComposeAction)).toHaveBeenCalledWith(
-        {
-          target: commentTarget,
-          text: 'nice post',
-          alsoSecondaryAction: false,
-        },
-        expect.anything(),
-      )
+      expect(vi.mocked(submitComposeAction)).toHaveBeenCalledWith({
+        target: commentTarget,
+        text: 'nice post',
+        alsoSecondaryAction: false,
+      })
     })
     expect(
       queryClient.getQueryData<{ pages: Array<{ items: FeedItem[] }> }>(['weibo', 'timeline'])

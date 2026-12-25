@@ -1,7 +1,7 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { cn } from 'cn'
-import { Bell, Heart, MessageCircle, MessageSquareText } from 'lucide-react'
-import { useEffect, useMemo, useRef, type RefObject } from 'react'
+import { Bell, CheckCheck, Heart, MessageCircle, MessageSquareText } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
@@ -10,8 +10,14 @@ import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 import { NotificationList } from '@/lib/weibo/components/notification-list'
 import { PageErrorState, PageLoadingState } from '@/lib/weibo/components/page-state'
 import { TimelineTopBar } from '@/lib/weibo/components/timeline-top-bar'
-import { NOTIFICATION_INFINITE_QUERY_MAX_PAGES } from '@/lib/weibo/data/weibo-data'
-import type { NotificationItem } from '@/lib/weibo/models/notification'
+import { UnreadBadge } from '@/lib/weibo/components/unread-badge'
+import {
+  NOTIFICATION_INFINITE_QUERY_MAX_PAGES,
+  markAllDirectMessagesRead,
+  unreadNotificationsQueryOptions,
+} from '@/lib/weibo/data/weibo-data'
+import type { UnreadCounts } from '@/lib/weibo/data/weibo-data'
+import type { DirectMessageNotification, NotificationItem } from '@/lib/weibo/models/notification'
 import type { NotificationTab } from '@/lib/weibo/route/page-descriptor'
 
 const NOTIFICATION_TABS: Array<{
@@ -114,6 +120,8 @@ export function NotificationsPage({ source }: { source?: { tab: NotificationTab 
   const rewriteEnabled = useAppSettings((s) => s.appearance.rewriteEnabled)
   const activeTab = source?.tab ?? (page.kind === 'notifications' ? page.tab : 'dms')
   const isEnabled = rewriteEnabled && (source !== undefined || page.kind === 'notifications')
+  const queryClient = useQueryClient()
+  const [readNotice, setReadNotice] = useState<string | null>(null)
 
   const handleTabChange = (tab: string) => {
     if (tab === activeTab) return
@@ -153,56 +161,160 @@ export function NotificationsPage({ source }: { source?: { tab: NotificationTab 
 
   const isRefreshing = notificationsQuery.isFetching && !notificationsQuery.isFetchingNextPage
 
-  const wasRefreshingRef = useRef(false)
+  const manualRefreshRef = useRef(false)
   useEffect(() => {
-    if (wasRefreshingRef.current && !isRefreshing) {
+    if (manualRefreshRef.current && !isRefreshing) {
+      manualRefreshRef.current = false
       runtime.scrollToTop()
     }
-    wasRefreshingRef.current = isRefreshing
   }, [isRefreshing, runtime])
+
+  const handleRefresh = () => {
+    manualRefreshRef.current = true
+    void notificationsQuery.refetch()
+  }
+
+  const { data: unreadCounts } = useQuery<UnreadCounts>({
+    ...unreadNotificationsQueryOptions,
+    enabled: isEnabled,
+  })
 
   const items = useMemo(
     () => notificationsQuery.data?.pages.flatMap((p) => p.items) ?? [],
     [notificationsQuery.data?.pages],
   )
+  const dmUnreadOnPage = useMemo(
+    () =>
+      items.reduce(
+        (total, item) => total + ('kind' in item && item.kind === 'dm' ? (item.unread ?? 0) : 0),
+        0,
+      ),
+    [items],
+  )
+  const tabCount = (tab: NotificationTab): number => {
+    if (tab === 'dms') return activeTab === 'dms' ? dmUnreadOnPage : (unreadCounts?.dm ?? 0)
+    return unreadCounts?.[tab] ?? 0
+  }
+
+  const markReadMutation = useMutation({
+    mutationFn: () =>
+      markAllDirectMessagesRead(
+        items.filter(
+          (item): item is DirectMessageNotification => 'kind' in item && item.kind === 'dm',
+        ),
+      ),
+    onSuccess: (result) => {
+      if (result.total === 0) {
+        setReadNotice('当前没有未读会话')
+        return
+      }
+      queryClient.setQueriesData(
+        { queryKey: ['weibo', 'notifications', 'dms'] },
+        (current: unknown) => {
+          if (!current || typeof current !== 'object' || !('pages' in current)) return current
+          const data = current as { pages: Array<{ items: NotificationItem[] }> }
+          return {
+            ...data,
+            pages: data.pages.map((pageData) => ({
+              ...pageData,
+              items: pageData.items.map((item) =>
+                'kind' in item && item.kind === 'dm' && result.clearedIds.includes(item.id)
+                  ? { ...item, unread: 0 }
+                  : item,
+              ),
+            })),
+          }
+        },
+      )
+      queryClient.setQueryData<UnreadCounts>(unreadNotificationsQueryOptions.queryKey, (current) =>
+        current
+          ? { ...current, dm: Math.max(0, (current.dm ?? 0) - result.unreadCleared) }
+          : current,
+      )
+      setReadNotice(
+        result.failed > 0
+          ? `已读 ${result.cleared}/${result.total} 个会话，${result.failed} 个未能标记`
+          : `已将 ${result.cleared} 个会话标为已读`,
+      )
+      void queryClient.invalidateQueries({
+        queryKey: ['weibo', 'notifications', 'dms'],
+        refetchType: 'none',
+      })
+    },
+    onError: (error) => {
+      setReadNotice(`标记已读失败：${error instanceof Error ? error.message : '请稍后重试'}`)
+    },
+  })
+
   const errorMessage =
     notificationsQuery.error instanceof Error ? notificationsQuery.error.message : null
   return (
     <div className="flex flex-col">
-      <TimelineTopBar
-        title="通知"
-        onRefresh={() => void notificationsQuery.refetch()}
-        isRefreshing={isRefreshing}
-      />
+      <TimelineTopBar title="通知" onRefresh={handleRefresh} isRefreshing={isRefreshing} />
 
-      <div
-        role="tablist"
-        aria-label="通知分类"
-        className="border-border/50 bg-card/75 sticky top-0 z-10 grid grid-cols-4 gap-1 border-b px-3 py-2 backdrop-blur-xl"
-      >
-        {NOTIFICATION_TABS.map(({ value, label, icon: Icon }) => {
-          const active = activeTab === value
-          return (
-            <button
-              key={value}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls={`notification-panel-${value}`}
-              onClick={() => handleTabChange(value)}
-              className={cn(
-                'relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium transition-all duration-200',
-                active
-                  ? 'bg-foreground text-background shadow-sm'
-                  : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
-              )}
-            >
-              <Icon className="size-3.5" aria-hidden="true" />
-              {label}
-            </button>
-          )
-        })}
+      <div className="border-border/45 bg-card/65 sticky top-0 z-10 border-b px-3 py-2 backdrop-blur-xl">
+        <div
+          role="tablist"
+          aria-label="通知分类"
+          data-liquid-tabs="grid"
+          className="grid grid-cols-4 gap-0.5"
+        >
+          {NOTIFICATION_TABS.map(({ value, label, icon: Icon }) => {
+            const active = activeTab === value
+            return (
+              <button
+                key={value}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls={`notification-panel-${value}`}
+                onClick={() => handleTabChange(value)}
+                className={cn(
+                  'relative inline-flex h-9 items-center justify-center gap-1.5 rounded-full text-[13px] font-medium transition-all duration-200',
+                  active
+                    ? 'bg-foreground text-background shadow-sm'
+                    : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground',
+                )}
+              >
+                <Icon className="size-3.5" aria-hidden="true" />
+                {label}
+                {tabCount(value) > 0 && (
+                  <UnreadBadge
+                    count={tabCount(value)}
+                    label={`${tabCount(value)} 条未读`}
+                    className="mist-unread-badge--inline"
+                  />
+                )}
+              </button>
+            )
+          })}
+        </div>
       </div>
+
+      {activeTab === 'dms' && (
+        <div className="border-border/45 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-2.5">
+          <span aria-live="polite" className="text-muted-foreground text-xs">
+            {readNotice ??
+              (dmUnreadOnPage > 0
+                ? `有 ${dmUnreadOnPage} 条私信未读，可逐个或一键标为已读`
+                : '当前私信均已读')}
+          </span>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="h-8 gap-1.5 rounded-full px-3 text-xs"
+            disabled={dmUnreadOnPage === 0 || markReadMutation.isPending}
+            onClick={() => {
+              setReadNotice(null)
+              markReadMutation.mutate()
+            }}
+          >
+            <CheckCheck aria-hidden="true" className="size-3.5" />
+            {markReadMutation.isPending ? '正在标记已读…' : '一键已读'}
+          </Button>
+        </div>
+      )}
 
       <div id={`notification-panel-${activeTab}`} role="tabpanel" className="flex flex-col">
         <NotificationTabContent
@@ -212,7 +324,7 @@ export function NotificationsPage({ source }: { source?: { tab: NotificationTab 
           isLoading={notificationsQuery.isLoading}
           errorMessage={errorMessage}
           onFetchNextPage={() => void notificationsQuery.fetchNextPage()}
-          onRefetch={() => void notificationsQuery.refetch()}
+          onRefetch={handleRefresh}
           scrollRootRef={runtime.scrollRootRef}
           emptyLabel={
             activeTab === 'dms'

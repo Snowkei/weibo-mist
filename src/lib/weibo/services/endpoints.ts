@@ -28,6 +28,7 @@ export const WEIBO_ENDPOINTS = {
   profileGroups: '/ajax/profile/getGroups',
   profileSetGroup: '/ajax/profile/setGroup',
   profileCreateGroup: '/ajax/profile/createGroup',
+  profileUpdateBasic: '/ajax/setting/updateProfileBasic',
   followCreate: '/ajax/friendships/create',
   followDestroy: '/ajax/friendships/destory',
   specialFollowAdd: '/ajax/friendships/specialAdd',
@@ -51,6 +52,8 @@ export const WEIBO_ENDPOINTS = {
 
   /** m.weibo.cn unread remind endpoint (requires background fetch) */
   mweiboRemind: 'https://m.weibo.cn/api/remind/unread',
+  superTopicExtend: '/ajax_proxy/chaohua/page/extend',
+  superTopicCheckIn: '/ajax_proxy/chaohua/page/checkin',
 } as const
 
 type WeiboEndpointKey = keyof typeof WEIBO_ENDPOINTS

@@ -61,11 +61,35 @@ export async function loadHotSearchByType(type: HotSearchType = 'hot'): Promise<
 }
 
 export async function loadFollowedSuperTopics(): Promise<SuperTopicPage> {
-  const payload = await wbGet<SuperTopicPayload>(WEIBO_ENDPOINTS.profileTopicContent, {
+  const firstPayload = await wbGet<SuperTopicPayload>(WEIBO_ENDPOINTS.profileTopicContent, {
     tabid: '231093_-_chaohua',
+    page: 1,
   })
+  const firstPage = adaptSuperTopicResponse(firstPayload)
+  const rawMaxPage = Number(firstPayload.data?.max_page ?? 1)
+  const maxPage = Math.min(20, Number.isFinite(rawMaxPage) ? Math.max(1, rawMaxPage) : 1)
+  if (maxPage === 1) return firstPage
 
-  return adaptSuperTopicResponse(payload)
+  const items = [...firstPage.items]
+  const seen = new Set(items.map((item) => item.id || item.oid || `${item.title}:${item.link}`))
+  for (let page = 2; page <= maxPage; page += 1) {
+    try {
+      const payload = await wbGet<SuperTopicPayload>(WEIBO_ENDPOINTS.profileTopicContent, {
+        tabid: '231093_-_chaohua',
+        page,
+      })
+      for (const item of adaptSuperTopicResponse(payload).items) {
+        const key = item.id || item.oid || `${item.title}:${item.link}`
+        if (seen.has(key)) continue
+        seen.add(key)
+        items.push(item)
+      }
+    } catch {
+      // 后续页失败时保留已拿到的列表；签到按钮只处理已确认的条目。
+      break
+    }
+  }
+  return { ...firstPage, items }
 }
 
 export interface LoadExploreHotOptions {

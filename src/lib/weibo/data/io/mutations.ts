@@ -4,21 +4,37 @@ import { WEIBO_ENDPOINTS } from '@/lib/weibo/services/endpoints'
 
 import { isWeiboMutationSuccess, type WeiboMutationResponse } from './shared'
 
+function appendImageAttachments(
+  payload: Record<string, string>,
+  input: SubmitComposeInput,
+): Record<string, string> {
+  const images = input.images ?? []
+  if (images.length > 0) {
+    payload.pic_id = JSON.stringify(
+      images.map((image) => ({ type: image.type || 'image/jpeg', pid: image.pid })),
+    )
+    payload.need_transcode = '1'
+  }
+  return payload
+}
+
 function buildRepostPayload(input: SubmitComposeInput): Record<string, string> {
   if (input.target.kind !== 'status') {
     throw new Error('weibo-repost-requires-status-target')
   }
 
-  return {
-    id: input.target.statusId,
-    comment: input.text,
-    pic_id: (input.imagePids ?? []).join(','),
-    is_repost: '0',
-    comment_ori: '0',
-    is_comment: input.alsoSecondaryAction ? '1' : '0',
-    visible: '0',
-    share_id: '',
-  }
+  return appendImageAttachments(
+    {
+      id: input.target.statusId,
+      comment: input.text,
+      is_repost: '0',
+      comment_ori: '0',
+      is_comment: input.alsoSecondaryAction ? '1' : '0',
+      visible: '0',
+      share_id: '',
+    },
+    input,
+  )
 }
 
 export async function setStatusLike(statusId: string): Promise<void> {
@@ -77,6 +93,38 @@ export async function deleteWeiboComment(commentId: string): Promise<void> {
   }
 }
 
+export interface UpdateProfileBasicInput {
+  screenName?: string
+  description?: string
+}
+
+/**
+ * 修改当前登录账号的昵称 / 个人简介（网页端真实接口）。
+ * 微博可能对昵称修改频率、审核或会员身份有限制，失败时使用服务端返回的原因。
+ */
+export async function updateProfileBasic(
+  input: UpdateProfileBasicInput,
+): Promise<{ message: string }> {
+  const payload: Record<string, string> = {}
+  if (typeof input.screenName === 'string') {
+    const screenName = input.screenName.trim()
+    if (!screenName) throw new Error('昵称不能为空')
+    payload.screen_name = screenName
+  }
+  if (typeof input.description === 'string') {
+    payload.description = input.description.trim()
+  }
+  if (Object.keys(payload).length === 0) throw new Error('没有需要修改的资料')
+  const response = await wbPostForm<WeiboMutationResponse>(
+    WEIBO_ENDPOINTS.profileUpdateBasic,
+    payload,
+  )
+  if (!isWeiboMutationSuccess(response)) {
+    throw new Error(response.msg || response.message || '保存资料失败')
+  }
+  return { message: response.msg || response.message || '资料已保存' }
+}
+
 export async function createFavorite(statusId: string): Promise<void> {
   const response = await wbPostForm<WeiboMutationResponse>(WEIBO_ENDPOINTS.createFavorites, {
     id: statusId,
@@ -99,7 +147,6 @@ function buildCommentPayload(input: SubmitComposeInput): Record<string, string> 
   const payload: Record<string, string> = {
     id: input.target.statusId,
     comment: input.text,
-    pic_id: (input.imagePids ?? []).join(','),
     is_repost: input.alsoSecondaryAction ? '1' : '0',
     comment_ori: '0',
     is_comment: '0',
@@ -110,7 +157,7 @@ function buildCommentPayload(input: SubmitComposeInput): Record<string, string> 
     payload.cid = input.target.targetCommentId
   }
 
-  return payload
+  return appendImageAttachments(payload, input)
 }
 
 export async function submitComposeAction(input: SubmitComposeInput): Promise<void> {

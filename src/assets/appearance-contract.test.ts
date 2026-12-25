@@ -99,8 +99,11 @@ describe('appearance mode contract', () => {
     )
   })
 
-  it('fades the rail divider into the room and keeps active labels above the pill', () => {
-    expect(css).toContain('border-image: linear-gradient(')
+  it('keeps the rail seamless without a border or divider shadow', () => {
+    const railRule = css.match(/^\.mist-nav-rail \{([\s\S]*?)^\}/m)?.[1] ?? ''
+    expect(railRule).toContain('background: var(--mist-rail-bg);')
+    expect(railRule).not.toMatch(/\bborder(?:-right|-image)?\s*:/)
+    expect(railRule).not.toMatch(/\bbox-shadow\s*:/)
     expect(css).not.toContain('border-right: 1px solid var(--mist-hairline);')
     expect(css).toContain(".mist-nav-item[aria-current='page'] .mist-nav-label")
   })

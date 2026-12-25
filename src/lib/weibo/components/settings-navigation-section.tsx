@@ -7,7 +7,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { type FlatAppSettings, type HomeTab } from '@/lib/app-settings'
+import { type FlatAppSettings, type HomeTab, type NavigationItemId } from '@/lib/app-settings'
 import { type AppSettingsStoreState, useAppSettings, useShallow } from '@/lib/app-settings-store'
 
 import {
@@ -17,6 +17,7 @@ import {
   SettingsPanel,
   SettingsSection,
 } from './settings-dialog-ui'
+import { SortableOrderList } from './sortable-order-list'
 
 const LEFT_NAVIGATION_ITEMS = [
   { key: 'showExplore', label: '探索' },
@@ -30,8 +31,20 @@ const LEFT_NAVIGATION_ITEMS = [
 
 const NAVIGATION_SETTING_KEYS = [
   ...LEFT_NAVIGATION_ITEMS.map((item) => item.key),
+  'navigationItemOrder',
   'firstLoadRedirect',
 ] as const satisfies readonly (keyof FlatAppSettings)[]
+
+const NAVIGATION_ITEM_LABELS: Record<NavigationItemId, string> = {
+  home: '主页',
+  groups: '分组',
+  explore: '探索',
+  favorites: '收藏',
+  history: '历史',
+  notifications: '通知',
+  profile: '我的',
+  compose: '发微博',
+}
 
 export function SettingsNavigationSection({
   updateSettings,
@@ -47,6 +60,7 @@ export function SettingsNavigationSection({
       showDMs: state.navigation.showDMs,
       showProfile: state.navigation.showProfile,
       showCompose: state.navigation.showCompose,
+      navigationItemOrder: state.navigation.navigationItemOrder,
       firstLoadRedirect: state.home.firstLoadRedirect,
     })),
   )
@@ -93,6 +107,24 @@ export function SettingsNavigationSection({
               />
             </Field>
           ))}
+        </SettingsSection>
+
+        <SettingsSection
+          title="左侧导航顺序"
+          description="按住拖动柄调整左侧栏目顺序；隐藏的栏目不会出现在侧栏，但会保留在这里。"
+        >
+          <SortableOrderList
+            ariaLabel="左侧导航顺序"
+            items={settings.navigationItemOrder.map((id) => ({
+              id,
+              label: NAVIGATION_ITEM_LABELS[id],
+            }))}
+            onReorder={(nextOrder) =>
+              void updateSettings({
+                navigation: { navigationItemOrder: nextOrder as NavigationItemId[] },
+              })
+            }
+          />
         </SettingsSection>
 
         <ResetSectionButton

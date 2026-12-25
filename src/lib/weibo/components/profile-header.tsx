@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useAppSettings } from '@/lib/app-settings-store'
 import { FollowGroup } from '@/lib/weibo/components/follow-group'
+import { ProfileEditDialog } from '@/lib/weibo/components/profile-edit-dialog'
 import {
   formatProfileCount,
   ProfileBanner,
@@ -11,8 +12,9 @@ import {
 } from '@/lib/weibo/components/profile-shared'
 import { RatingPanel } from '@/lib/weibo/components/rating-panel'
 import type { UserProfile } from '@/lib/weibo/models/profile'
+import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
 
-function ProfileIdentity({ profile }: { profile: UserProfile }) {
+function ProfileIdentity({ profile, isSelf }: { profile: UserProfile; isSelf: boolean }) {
   return (
     <>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
@@ -38,13 +40,17 @@ function ProfileIdentity({ profile }: { profile: UserProfile }) {
           </div>
         </div>
         <div className="flex shrink-0 gap-2 pb-1 sm:justify-end">
-          <FollowGroup
-            uid={profile.id}
-            following={profile.following}
-            followMe={profile.followMe}
-            specialFollowing={profile.specialFollow}
-            size="lg"
-          />
+          {isSelf ? (
+            <ProfileEditDialog profile={profile} />
+          ) : (
+            <FollowGroup
+              uid={profile.id}
+              following={profile.following}
+              followMe={profile.followMe}
+              specialFollowing={profile.specialFollow}
+              size="lg"
+            />
+          )}
         </div>
       </div>
 
@@ -142,6 +148,7 @@ function ProfileHeaderMutualFollowers({ profile }: { profile: UserProfile }) {
 
 export function ProfileHeader({ profile }: { profile: UserProfile }) {
   const ratingEnabled = useAppSettings((s) => s.features.ratingEnabled)
+  const isSelf = getCurrentUserUid() === profile.id
   return (
     <div className="overflow-hidden border-b">
       <div>
@@ -151,7 +158,7 @@ export function ProfileHeader({ profile }: { profile: UserProfile }) {
           fallbackClassName="h-full w-full bg-linear-to-r from-sky-200 via-zinc-200 to-amber-200 dark:from-sky-950 dark:via-zinc-800 dark:to-amber-950"
         />
         <div className="relative px-5 pb-5">
-          <ProfileIdentity profile={profile} />
+          <ProfileIdentity profile={profile} isSelf={isSelf} />
           <ProfileMetadata profile={profile} />
           {ratingEnabled ? <RatingPanel targetUid={profile.id} size="md" className="mt-3" /> : null}
           <ProfileHeaderMutualFollowers profile={profile} />

@@ -36,6 +36,10 @@ const FEED_ACTION_ICON_TINT = {
   tool: 'group-hover:text-foreground',
 } as const
 
+/** All three primary actions share one capsule geometry, type scale and icon size. */
+const PRIMARY_ACTION_CLASS =
+  'group inline-flex h-10 w-full min-w-0 items-center justify-center gap-1.5 rounded-full border border-transparent px-2.5 py-0 text-xs font-normal leading-none'
+
 function FeedActionButton({
   prominent = false,
   tint,
@@ -86,7 +90,7 @@ function FeedActionButton({
       aria-expanded={ariaExpanded}
       aria-busy={ariaBusy || undefined}
       disabled={disabled}
-      className={cn('group rounded-full py-2 font-normal', prominent && 'h-10', tint)}
+      className={cn(PRIMARY_ACTION_CLASS, prominent && 'h-10', tint)}
       onClick={onClick}
     >
       {icon}
@@ -105,7 +109,8 @@ function FeedActionButton({
     <div
       data-glass-control=""
       className={cn(
-        'group flex h-10 w-full min-w-0 items-center justify-center gap-0.5 rounded-full border border-transparent text-sm font-normal transition-[background-color,color,border-color,box-shadow] duration-100 ease-out',
+        PRIMARY_ACTION_CLASS,
+        'transition-[background-color,color,border-color,box-shadow] duration-100 ease-out',
         tint,
       )}
     >
@@ -116,7 +121,7 @@ function FeedActionButton({
         aria-busy={ariaBusy || undefined}
         disabled={disabled}
         className={cn(
-          'group inline-flex size-8 shrink-0 items-center justify-center rounded-full outline-none',
+          'group inline-flex h-10 w-6 shrink-0 items-center justify-center rounded-full outline-none',
           'transition-transform duration-100 ease-out active:not-disabled:scale-[0.92]',
           'focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
           iconTint,
@@ -130,7 +135,7 @@ function FeedActionButton({
         aria-label={countClickLabel ?? '查看点赞用户'}
         disabled={disabled || count <= 0}
         className={cn(
-          'inline-flex h-8 shrink-0 items-center justify-center rounded-full px-1.5 text-sm tabular-nums transition-colors',
+          'inline-flex h-10 shrink-0 items-center justify-center rounded-full px-1 text-xs leading-none tabular-nums transition-colors',
           'focus-visible:ring-2 focus-visible:ring-rose-400/60 focus-visible:outline-none disabled:pointer-events-none',
           countClassName,
         )}
@@ -223,7 +228,7 @@ export function FeedActions({
           }
           icon={
             <MessageCircle
-              className={cn('size-3.5 transition-colors', FEED_ACTION_ICON_TINT.comment)}
+              className={cn('size-4 transition-colors', FEED_ACTION_ICON_TINT.comment)}
             />
           }
           count={showInteractionCounts ? item.stats.comments : undefined}
@@ -249,7 +254,7 @@ export function FeedActions({
           iconTint={FEED_ACTION_ICON_TINT.repost}
           ariaLabel="转发微博"
           icon={
-            <Repeat2 className={cn('size-3.5 transition-colors', FEED_ACTION_ICON_TINT.repost)} />
+            <Repeat2 className={cn('size-4 transition-colors', FEED_ACTION_ICON_TINT.repost)} />
           }
           count={showInteractionCounts ? item.stats.reposts : undefined}
           countUnit="次转发"
@@ -274,7 +279,7 @@ export function FeedActions({
         icon={
           <Heart
             className={cn(
-              'size-3.5 transition-[color,fill] duration-200',
+              'size-4 transition-[color,fill] duration-200',
               FEED_ACTION_ICON_TINT.like,
               liked && 'fill-rose-500 text-rose-500',
             )}
@@ -303,7 +308,7 @@ export function FeedActions({
           tint={FEED_ACTION_TINT.tool}
           iconTint={FEED_ACTION_ICON_TINT.tool}
           ariaLabel="生图"
-          icon={<Image className={cn('size-3.5 transition-colors', FEED_ACTION_ICON_TINT.tool)} />}
+          icon={<Image className={cn('size-4 transition-colors', FEED_ACTION_ICON_TINT.tool)} />}
           onClick={(event) => {
             event.stopPropagation()
             onGenImage()
@@ -320,9 +325,7 @@ export function FeedActions({
           iconTint={FEED_ACTION_ICON_TINT.tool}
           ariaLabel="批量下载"
           disabled={downloadPending}
-          icon={
-            <Download className={cn('size-3.5 transition-colors', FEED_ACTION_ICON_TINT.tool)} />
-          }
+          icon={<Download className={cn('size-4 transition-colors', FEED_ACTION_ICON_TINT.tool)} />}
           onClick={(event) => {
             event.stopPropagation()
             onDownload()
@@ -344,7 +347,7 @@ export function FeedActions({
           icon={
             <Bookmark
               className={cn(
-                'size-3.5 transition-[color,fill] duration-200',
+                'size-4 transition-[color,fill] duration-200',
                 FEED_ACTION_ICON_TINT.tool,
                 isBookmarked && 'fill-foreground text-foreground',
               )}
@@ -365,9 +368,7 @@ export function FeedActions({
           tint={FEED_ACTION_TINT.tool}
           iconTint={FEED_ACTION_ICON_TINT.tool}
           ariaLabel="复制链接"
-          icon={
-            <LinkIcon className={cn('size-3.5 transition-colors', FEED_ACTION_ICON_TINT.tool)} />
-          }
+          icon={<LinkIcon className={cn('size-4 transition-colors', FEED_ACTION_ICON_TINT.tool)} />}
           onClick={(event) => {
             event.stopPropagation()
             onCopyLink()
@@ -383,7 +384,7 @@ export function FeedActions({
           tint={FEED_ACTION_TINT.tool}
           iconTint={FEED_ACTION_ICON_TINT.tool}
           ariaLabel="复制内容"
-          icon={<Copy className={cn('size-3.5 transition-colors', FEED_ACTION_ICON_TINT.tool)} />}
+          icon={<Copy className={cn('size-4 transition-colors', FEED_ACTION_ICON_TINT.tool)} />}
           onClick={(event) => {
             event.stopPropagation()
             onCopyText()

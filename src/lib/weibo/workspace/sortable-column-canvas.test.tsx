@@ -228,6 +228,50 @@ describe('sortable column canvas', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '300')
   })
 
+  it('caps the primary column so the trailing rail always stays inside the viewport', async () => {
+    const onMainWidthChange = vi.fn(async () => {})
+    render(
+      <SortableColumnCanvas
+        auxiliaryColumns={[]}
+        columnWidthPx={900}
+        focusedColumnId={null}
+        shouldReduceMotion
+        assignMainScrollRef={() => {}}
+        contentMainRef={{ current: null }}
+        onMainWidthChange={onMainWidthChange}
+        trailing={<div data-testid="trailing-rail">右栏</div>}
+      >
+        主列
+      </SortableColumnCanvas>,
+    )
+
+    const canvas = document.querySelector<HTMLElement>('[data-column-canvas]')!
+    const row = canvas.firstElementChild as HTMLElement
+    const trailing = screen.getByTestId('trailing-rail')
+    row.style.paddingLeft = '12px'
+    row.style.paddingRight = '12px'
+    Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: 1200 })
+    vi.spyOn(trailing, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 350, 800))
+
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'))
+    })
+
+    const handle = screen.getByRole('separator', { name: '调整主列宽' })
+    const primary = document.querySelector<HTMLElement>('[data-primary-column]')!
+    await waitFor(() => expect(primary).toHaveStyle({ width: '826px' }))
+    expect(handle).toHaveAttribute('aria-valuemax', '826')
+    expect(handle).toHaveAttribute('aria-valuenow', '826')
+
+    fireEvent.pointerDown(handle, { button: 0, isPrimary: true, pointerId: 1, clientX: 100 })
+    fireEvent.pointerMove(handle, { pointerId: 1, clientX: 1000 })
+    fireEvent.pointerUp(handle, { pointerId: 1 })
+
+    expect(handle).toHaveAttribute('aria-valuenow', '826')
+    expect(primary).toHaveStyle({ width: '826px' })
+    expect(onMainWidthChange).toHaveBeenCalledWith(826)
+  })
+
   it('never renders horizontal-scroll corner buttons in the X layout', () => {
     render(
       <SortableColumnCanvas

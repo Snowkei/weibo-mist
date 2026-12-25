@@ -366,7 +366,6 @@ describe('submitComposeAction', () => {
     expect(wbPostForm).toHaveBeenCalledWith('/ajax/comments/create', {
       id: '5286131038160528',
       comment: '太酷了[色]',
-      pic_id: '',
       is_repost: '1',
       comment_ori: '0',
       is_comment: '0',
@@ -394,7 +393,6 @@ describe('submitComposeAction', () => {
       id: '5286131038160528',
       cid: '5286139894171523',
       comment: '[手指比心]',
-      pic_id: '',
       is_repost: '0',
       comment_ori: '0',
       is_comment: '0',
@@ -421,10 +419,67 @@ describe('submitComposeAction', () => {
     expect(wbPostForm).toHaveBeenCalledWith('/ajax/statuses/normal_repost', {
       id: '5286131038160528',
       comment: '转一下',
-      pic_id: '',
       is_repost: '0',
       comment_ori: '0',
       is_comment: '1',
+      visible: '0',
+      share_id: '',
+    })
+  })
+
+  it('serializes uploaded comment images with their MIME type and transcode flag', async () => {
+    vi.mocked(wbPostForm).mockResolvedValue({ ok: 1, msg: '评论成功' })
+    await submitComposeAction({
+      target: {
+        kind: 'status',
+        mode: 'comment',
+        statusId: '5286131038160528',
+        targetCommentId: null,
+        authorName: '雷军',
+        excerpt: '带图评论',
+      },
+      text: '',
+      alsoSecondaryAction: false,
+      images: [
+        { pid: '003abc', type: 'image/png' },
+        { pid: '003def', type: 'image/webp' },
+      ],
+    })
+    expect(wbPostForm).toHaveBeenCalledWith('/ajax/comments/create', {
+      id: '5286131038160528',
+      comment: '',
+      pic_id: '[{"type":"image/png","pid":"003abc"},{"type":"image/webp","pid":"003def"}]',
+      need_transcode: '1',
+      is_repost: '0',
+      comment_ori: '0',
+      is_comment: '0',
+      fp: '',
+    })
+  })
+
+  it('serializes uploaded repost images using the same Weibo attachment contract', async () => {
+    vi.mocked(wbPostForm).mockResolvedValue({ ok: 1, msg: '转发成功' })
+    await submitComposeAction({
+      target: {
+        kind: 'status',
+        mode: 'repost',
+        statusId: '5286131038160528',
+        targetCommentId: null,
+        authorName: '雷军',
+        excerpt: '带图转发',
+      },
+      text: '转一下',
+      alsoSecondaryAction: false,
+      images: [{ pid: '003abc', type: 'image/jpeg' }],
+    })
+    expect(wbPostForm).toHaveBeenCalledWith('/ajax/statuses/normal_repost', {
+      id: '5286131038160528',
+      comment: '转一下',
+      pic_id: '[{"type":"image/jpeg","pid":"003abc"}]',
+      need_transcode: '1',
+      is_repost: '0',
+      comment_ori: '0',
+      is_comment: '0',
       visible: '0',
       share_id: '',
     })

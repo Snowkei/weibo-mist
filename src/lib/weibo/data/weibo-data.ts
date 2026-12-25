@@ -52,6 +52,15 @@ export {
 
 export type { SearchHotQueryItem, SearchResult, SearchUserItem } from '@/lib/weibo/data/io/search'
 export {
+  checkInSuperTopicOnce,
+  loadSuperTopicCheckInState,
+  runSuperTopicCheckInBatch,
+  type SuperTopicCheckInBatchOptions,
+  type SuperTopicCheckInBatchSummary,
+  type SuperTopicCheckInOutcome,
+  type SuperTopicCheckInResult,
+} from '@/lib/weibo/data/io/super-topic'
+export {
   DEFAULT_ADVANCED_SEARCH_FILTERS,
   STATUS_SEARCH_MAX_PAGES,
   STATUS_SEARCH_PAGE_SIZE,
@@ -104,6 +113,7 @@ export {
   loadLikedStatuses,
   loadLikes,
   loadMentions,
+  markAllDirectMessagesRead,
   loadNestedComments,
   loadProfileAssignedGroups,
   loadProfileAvailableGroups,
@@ -123,6 +133,8 @@ export {
   setStatusLike,
   submitComposeAction,
   unfollowUser,
+  updateProfileBasic,
+  type UpdateProfileBasicInput,
 } from '@/lib/weibo/data/weibo-io'
 
 // ─── Utility Functions ───

@@ -140,15 +140,16 @@ export function HomeTimelinePage({ source }: HomeTimelinePageProps = {}) {
   // Scroll to top only after a triggered refresh completes, mirroring
   // explore / notifications / favorites. The trigger itself (refetch + bubble
   // dismissal) stays synchronous so the spinner shows immediately.
-  const wasRefreshingRef = useRef(false)
+  const manualRefreshRef = useRef(false)
   useEffect(() => {
-    if (wasRefreshingRef.current && !isRefreshing) {
+    if (manualRefreshRef.current && !isRefreshing) {
+      manualRefreshRef.current = false
       runtime.scrollToTop()
     }
-    wasRefreshingRef.current = isRefreshing
   }, [isRefreshing, runtime])
 
   const handleTimelineRefresh = useCallback(() => {
+    manualRefreshRef.current = true
     setDismissedNewPostsCheckAtByGroup((current) => ({
       ...current,
       [followingNewPostsGroupKey]: Date.now(),

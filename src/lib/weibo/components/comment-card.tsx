@@ -36,6 +36,9 @@ import {
 const HIT_TARGET =
   'relative after:absolute after:top-1/2 after:left-1/2 after:size-10 after:-translate-x-1/2 after:-translate-y-1/2'
 
+const COMMENT_ACTION_BUTTON =
+  'text-muted-foreground h-8 min-h-8 gap-1 rounded-full px-2.5 text-xs font-normal'
+
 export const CommentCard = memo(function CommentCard({
   item,
   rootStatusId,
@@ -218,17 +221,17 @@ export const CommentCard = memo(function CommentCard({
           <Button
             type="button"
             variant="ghost"
-            size="icon-sm"
+            size="sm"
             aria-label="回复评论"
             aria-expanded={showInlineReply}
             className={cn(
-              'text-muted-foreground',
+              COMMENT_ACTION_BUTTON,
               HIT_TARGET,
               'hover:bg-sky-500/10 hover:text-sky-500',
             )}
             onClick={handleReplyClick}
           >
-            <MessageCircleIcon />
+            <MessageCircleIcon className="size-4" />
           </Button>
           <Button
             type="button"
@@ -239,7 +242,7 @@ export const CommentCard = memo(function CommentCard({
             aria-busy={likeMutation.isPending || undefined}
             disabled={likeMutation.isPending}
             className={cn(
-              'text-muted-foreground min-h-10 gap-1',
+              COMMENT_ACTION_BUTTON,
               HIT_TARGET,
               'hover:bg-rose-500/10 hover:text-rose-500',
             )}
@@ -247,7 +250,7 @@ export const CommentCard = memo(function CommentCard({
           >
             <Heart
               className={cn(
-                'size-3.5 transition-[color,fill] duration-200',
+                'size-4 transition-[color,fill] duration-200',
                 liked ? 'fill-rose-500 text-rose-500' : 'hover:text-rose-500',
               )}
             />

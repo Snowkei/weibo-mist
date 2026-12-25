@@ -120,6 +120,7 @@ export function AuxiliaryColumnView({
   columnCount,
   sortingDisabled,
   shouldReduceMotion,
+  maxWidth,
 }: {
   column: AuxiliaryColumn
   columnWidthPx: number
@@ -130,6 +131,8 @@ export function AuxiliaryColumnView({
   columnCount: number
   sortingDisabled: boolean
   shouldReduceMotion: boolean
+  /** Space left in the row while excluding this column; keeps the trailing rail in view. */
+  maxWidth?: number
 }) {
   const [isResizing, setIsResizing] = useState(false)
   const { isDragging, listeners, setActivatorNodeRef, setNodeRef, transform, transition } =
@@ -272,6 +275,8 @@ export function AuxiliaryColumnView({
   )
   const resizePreviousWidthRef = useRef(columnWidth)
   const resizeRequestIdRef = useRef(0)
+  const columnWidthMaximum = maxWidth
+  const fittedColumnWidth = clampColumnWidth(columnWidth, columnWidthMaximum)
 
   useEffect(() => {
     if (resizeStartRef.current) return
@@ -285,7 +290,7 @@ export function AuxiliaryColumnView({
     if (!resize) return
     resizeStartRef.current = null
     setIsResizing(false)
-    const nextWidth = clampColumnWidth(columnWidthRef.current)
+    const nextWidth = clampColumnWidth(columnWidthRef.current, maxWidth)
     const requestId = ++resizeRequestIdRef.current
     try {
       await onWidthChange?.(column.id, nextWidth)
@@ -294,7 +299,7 @@ export function AuxiliaryColumnView({
       columnWidthRef.current = resizePreviousWidthRef.current
       setColumnWidth(resizePreviousWidthRef.current)
     }
-  }, [column.id, onWidthChange])
+  }, [column.id, maxWidth, onWidthChange])
 
   useEffect(() => {
     if (!isResizing) return
@@ -309,7 +314,7 @@ export function AuxiliaryColumnView({
     resizeStartRef.current = {
       pointerId: event.pointerId,
       startX: event.clientX,
-      startWidth: columnWidth,
+      startWidth: fittedColumnWidth,
     }
     resizePreviousWidthRef.current = columnWidth
     setIsResizing(true)
@@ -318,18 +323,18 @@ export function AuxiliaryColumnView({
   const handleResizePointerMove = (event: PointerEvent<HTMLButtonElement>) => {
     const resize = resizeStartRef.current
     if (!resize || resize.pointerId !== event.pointerId) return
-    const nextWidth = clampColumnWidth(resize.startWidth + event.clientX - resize.startX)
+    const nextWidth = clampColumnWidth(resize.startWidth + event.clientX - resize.startX, maxWidth)
     columnWidthRef.current = nextWidth
     setColumnWidth(nextWidth)
   }
   const handleResizeKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight' && event.key !== 'Home') return
     event.preventDefault()
-    const previousWidth = columnWidthRef.current
+    const previousWidth = fittedColumnWidth
     const nextWidth =
       event.key === 'Home'
-        ? CUSTOM_COLUMN_WIDTH_MIN
-        : clampColumnWidth(previousWidth + (event.key === 'ArrowRight' ? 10 : -10))
+        ? clampColumnWidth(CUSTOM_COLUMN_WIDTH_MIN, maxWidth)
+        : clampColumnWidth(previousWidth + (event.key === 'ArrowRight' ? 10 : -10), maxWidth)
     columnWidthRef.current = nextWidth
     setColumnWidth(nextWidth)
     const requestId = ++resizeRequestIdRef.current
@@ -341,7 +346,7 @@ export function AuxiliaryColumnView({
   }
 
   const sortableStyle: CSSProperties = {
-    width: columnWidth,
+    width: fittedColumnWidth,
     transform: CSS.Transform.toString(transform),
     transition: isResizing ? 'none' : transition,
     opacity: isDragging ? 0.35 : undefined,
@@ -410,7 +415,12 @@ export function AuxiliaryColumnView({
         aria-orientation="vertical"
         aria-label={`调整${columnSourceTitle(column.source)}列宽`}
         aria-valuemin={CUSTOM_COLUMN_WIDTH_MIN}
-        aria-valuenow={columnWidth}
+        aria-valuemax={
+          columnWidthMaximum === undefined
+            ? undefined
+            : Math.max(CUSTOM_COLUMN_WIDTH_MIN, Math.floor(columnWidthMaximum))
+        }
+        aria-valuenow={fittedColumnWidth}
         data-column-control
         className="focus-visible:ring-ring hover:after:bg-primary/20 focus-visible:after:bg-primary/20 absolute top-0 right-0 z-10 h-full w-2 cursor-col-resize touch-none border-0 bg-transparent p-0 outline-none after:absolute after:inset-y-0 after:right-[3px] after:w-px after:transition-colors after:duration-150 after:content-[''] focus-visible:ring-2 focus-visible:ring-inset"
         onPointerDown={handleResizePointerDown}

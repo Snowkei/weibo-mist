@@ -31,7 +31,10 @@ async function ensureBackgroundReady(): Promise<void> {
   }
 }
 
-export async function mweiboFetch<T>(url: string): Promise<T> {
+export async function mweiboFetch<T>(
+  url: string,
+  init?: { method?: 'GET' | 'POST'; body?: Record<string, string> },
+): Promise<T> {
   await ensureBackgroundReady()
 
   let lastError: Error | null = null
@@ -45,6 +48,8 @@ export async function mweiboFetch<T>(url: string): Promise<T> {
       const response = await sendExtensionRuntimeMessage<MweiboFetchResponse | undefined>({
         type: 'mweibo-fetch',
         url,
+        ...(init?.method ? { method: init.method } : {}),
+        ...(init?.body ? { body: init.body } : {}),
       })
 
       if (!response) {

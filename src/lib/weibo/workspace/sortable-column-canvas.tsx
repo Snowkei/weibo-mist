@@ -28,6 +28,58 @@ import { type AuxiliaryColumn } from '@/lib/weibo/workspace/workspace-store'
 
 const restrictToHorizontalAxis: Modifier = ({ transform }) => ({ ...transform, y: 0 })
 
+export interface ColumnWidthBudgets {
+  primary: number
+  auxiliary: Record<string, number>
+}
+
+/**
+ * Measures how wide each resizable column may become before the row reaches the
+ * canvas edge. Leading rail, trailing rail, padding and sibling columns come
+ * from the live DOM, so rail collapse and auxiliary resizing are reflected.
+ * jsdom (no layout) returns null and callers keep minimum-width-only behavior.
+ */
+export function measureColumnWidthBudgets(
+  canvas: HTMLElement | null | undefined,
+): ColumnWidthBudgets | null {
+  if (!canvas || canvas.clientWidth <= 0) return null
+  const row = canvas.firstElementChild
+  if (!(row instanceof HTMLElement)) return null
+
+  const rowStyle = window.getComputedStyle(row)
+  const horizontalPadding =
+    (Number.parseFloat(rowStyle.paddingLeft) || 0) + (Number.parseFloat(rowStyle.paddingRight) || 0)
+  let occupied = horizontalPadding
+  let primaryWidth = 0
+  const auxiliaryWidths: Record<string, number> = {}
+
+  for (const child of Array.from(row.children)) {
+    if (!(child instanceof HTMLElement)) continue
+    const isPrimary = child.matches('[data-primary-column]')
+    const auxiliary = isPrimary
+      ? null
+      : child.hasAttribute('data-auxiliary-column')
+        ? child
+        : child.firstElementChild instanceof HTMLElement &&
+            child.firstElementChild.hasAttribute('data-auxiliary-column')
+          ? child.firstElementChild
+          : null
+    const auxiliaryId = auxiliary?.getAttribute('data-auxiliary-column') ?? null
+    const width = Math.max(child.getBoundingClientRect().width, child.offsetWidth || 0)
+    occupied += width
+    if (isPrimary) primaryWidth = width
+    else if (auxiliaryId) auxiliaryWidths[auxiliaryId] = width
+  }
+
+  const sharedSpace = canvas.clientWidth - occupied
+  return {
+    primary: Math.floor(sharedSpace + primaryWidth),
+    auxiliary: Object.fromEntries(
+      Object.entries(auxiliaryWidths).map(([id, width]) => [id, Math.floor(sharedSpace + width)]),
+    ),
+  }
+}
+
 export function copyColumnDragPreviewState(source: Element, clone: Element) {
   if (source instanceof HTMLElement && clone instanceof HTMLElement) {
     clone.scrollTop = source.scrollTop
@@ -221,10 +273,39 @@ export function SortableColumnCanvas({
   const auxiliaryColumnNodesRef = useRef(new Map<string, HTMLDivElement>())
   const savedCanvasScrollLeftRef = useRef(canvasScrollLeft)
   const restoringCanvasScrollRef = useRef(false)
+  const [layoutBudgets, setLayoutBudgets] = useState<ColumnWidthBudgets | null>(null)
+  const layoutBudgetKeyRef = useRef('')
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }))
 
   const columns = activeColumnId || isSavingOrder ? displayedColumns : auxiliaryColumns
   const useDocumentScroll = columns.length === 0
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    const refresh = () => {
+      const next = measureColumnWidthBudgets(canvas)
+      const key = next ? `${next.primary}:${JSON.stringify(next.auxiliary)}` : ''
+      if (key === layoutBudgetKeyRef.current) return
+      layoutBudgetKeyRef.current = key
+      setLayoutBudgets(next)
+    }
+    refresh()
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => refresh())
+    observer?.observe(canvas)
+    const row = canvas.firstElementChild
+    if (row) {
+      for (const child of Array.from(row.children)) {
+        if (!child.matches('[data-primary-column]')) observer?.observe(child)
+      }
+    }
+    window.addEventListener('resize', refresh)
+    return () => {
+      observer?.disconnect()
+      window.removeEventListener('resize', refresh)
+    }
+  }, [columns.length, useDocumentScroll])
 
   useLayoutEffect(() => {
     if (useDocumentScroll) return
@@ -265,6 +346,13 @@ export function SortableColumnCanvas({
     setMainColumnWidth(columnWidthPx)
   }, [columnWidthPx])
 
+  const mainWidthBudget = layoutBudgets?.primary
+  const fittedMainColumnWidth = clampColumnWidth(mainColumnWidth, mainWidthBudget)
+  const mainWidthMaximum =
+    mainWidthBudget === undefined
+      ? undefined
+      : Math.max(CUSTOM_COLUMN_WIDTH_MIN, Math.floor(mainWidthBudget))
+
   const finishMainResize = useCallback(async () => {
     if (!mainResizeStartRef.current) return
     mainResizeStartRef.current = null
@@ -281,37 +369,44 @@ export function SortableColumnCanvas({
       if (event.button !== 0 || event.isPrimary === false) return
       event.preventDefault()
       event.stopPropagation()
-      mainResizeStartRef.current = { startX: event.clientX, startWidth: mainColumnWidth }
+      mainColumnWidthRef.current = fittedMainColumnWidth
+      mainResizeStartRef.current = { startX: event.clientX, startWidth: fittedMainColumnWidth }
       event.currentTarget.setPointerCapture?.(event.pointerId)
     },
-    [mainColumnWidth],
+    [fittedMainColumnWidth],
   )
 
   const handleMainResizePointerMove = useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {
       const resize = mainResizeStartRef.current
       if (!resize) return
-      const nextWidth = clampColumnWidth(resize.startWidth + event.clientX - resize.startX)
+      const nextWidth = clampColumnWidth(
+        resize.startWidth + event.clientX - resize.startX,
+        mainWidthBudget,
+      )
       mainColumnWidthRef.current = nextWidth
       setMainColumnWidth(nextWidth)
     },
-    [],
+    [mainWidthBudget],
   )
 
   const handleMainResizeKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>) => {
       if (!['ArrowLeft', 'ArrowRight', 'Home'].includes(event.key)) return
       event.preventDefault()
-      const previousWidth = mainColumnWidthRef.current
+      const previousWidth = fittedMainColumnWidth
       const nextWidth =
         event.key === 'Home'
-          ? CUSTOM_COLUMN_WIDTH_MIN
-          : clampColumnWidth(previousWidth + (event.key === 'ArrowRight' ? 10 : -10))
+          ? clampColumnWidth(CUSTOM_COLUMN_WIDTH_MIN, mainWidthBudget)
+          : clampColumnWidth(
+              previousWidth + (event.key === 'ArrowRight' ? 10 : -10),
+              mainWidthBudget,
+            )
       mainColumnWidthRef.current = nextWidth
       setMainColumnWidth(nextWidth)
       void onMainWidthChange?.(nextWidth)
     },
-    [onMainWidthChange],
+    [fittedMainColumnWidth, mainWidthBudget, onMainWidthChange],
   )
 
   useEffect(() => {
@@ -424,7 +519,7 @@ export function SortableColumnCanvas({
               'bg-card',
               useDocumentScroll ? 'min-h-screen' : 'h-full overflow-hidden',
             )}
-            style={{ width: mainColumnWidth }}
+            style={{ width: fittedMainColumnWidth }}
           >
             <button
               type="button"
@@ -432,7 +527,8 @@ export function SortableColumnCanvas({
               aria-orientation="vertical"
               aria-label="调整主列宽"
               aria-valuemin={CUSTOM_COLUMN_WIDTH_MIN}
-              aria-valuenow={mainColumnWidth}
+              aria-valuemax={mainWidthMaximum}
+              aria-valuenow={fittedMainColumnWidth}
               data-column-control
               className="hover:bg-primary/20 focus-visible:bg-primary/20 absolute top-0 right-0 z-10 h-full w-2 cursor-col-resize touch-none border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-inset"
               onPointerDown={handleMainResizePointerDown}
@@ -472,6 +568,7 @@ export function SortableColumnCanvas({
                   onMove={(columnId, targetIndex) => void persistMove(columnId, targetIndex)}
                   onWidthChange={onWidthColumn}
                   onRemove={(columnId) => onRemoveColumn?.(columnId)}
+                  maxWidth={layoutBudgets?.auxiliary[column.id]}
                 />
               </div>
             ))}

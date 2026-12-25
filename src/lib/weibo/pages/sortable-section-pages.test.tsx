@@ -92,7 +92,7 @@ describe('可排序的单排标签页面', () => {
     store.setState({ ...store.getState(), isHydrated: true })
   })
 
-  it('探索页用横向 Tab 切换分组，排序写入设置并可恢复默认', async () => {
+  it('探索页用横向 Tab 切换分组，排序弹窗使用拖动柄并可恢复默认', async () => {
     const runtime = makeRuntime({ kind: 'explore', groupId: '102803' })
     renderWithProviders(<ExplorePage />, runtime)
 
@@ -115,19 +115,9 @@ describe('可排序的单排标签页面', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '调整探索标签顺序' }))
     const dialog = await screen.findByRole('dialog', { name: '探索标签排序' })
-    fireEvent.click(within(dialog).getByRole('button', { name: '文娱 左移' }))
-    await waitFor(() => {
-      expect(getAppSettingsStore().getState().tabs.exploreGroupOrder).toEqual([
-        '102803',
-        '300',
-        '200',
-      ])
-    })
-    expect(
-      within(getTablist())
-        .getAllByRole('tab', { hidden: true })
-        .map((tab) => tab.textContent),
-    ).toEqual(['热门', '文娱', '同城'])
+    expect(within(dialog).queryByRole('button', { name: /左移|右移/ })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: '拖动排序 文娱' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: '拖动排序 同城' })).toBeInTheDocument()
 
     fireEvent.click(within(dialog).getByRole('button', { name: '恢复默认' }))
     await waitFor(() => {
@@ -170,14 +160,8 @@ describe('可排序的单排标签页面', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '调整收藏标签顺序' }))
     const dialog = await screen.findByRole('dialog', { name: '收藏标签排序' })
-    fireEvent.click(within(dialog).getByRole('button', { name: '我的赞 左移' }))
-    await waitFor(() => {
-      expect(getAppSettingsStore().getState().tabs.savedListOrder).toEqual(['liked', 'favorites'])
-    })
-    expect(
-      within(getTablist())
-        .getAllByRole('tab', { hidden: true })
-        .map((tab) => tab.textContent),
-    ).toEqual(['我的赞', '我的收藏'])
+    expect(within(dialog).queryByRole('button', { name: /左移|右移/ })).not.toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: '拖动排序 我的赞' })).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: '拖动排序 我的收藏' })).toBeInTheDocument()
   })
 })

@@ -103,9 +103,13 @@ export const COLUMN_WIDTH_PX = {
 
 export const DEFAULT_CUSTOM_COLUMN_WIDTH = COLUMN_WIDTH_PX.standard
 
-/** 列宽只限制最小值，自定义输入和拖拽共用这一规则。 */
-export function clampColumnWidth(width: number) {
-  return Math.round(Math.max(CUSTOM_COLUMN_WIDTH_MIN, width))
+/**
+ * 列宽至少保留最小可用宽度；拖拽时传入 maxWidth，保证整行不会把右栏挤出浏览器。
+ */
+export function clampColumnWidth(width: number, maxWidth?: number) {
+  const minimum = Math.max(CUSTOM_COLUMN_WIDTH_MIN, width)
+  if (maxWidth === undefined || !Number.isFinite(maxWidth)) return Math.round(minimum)
+  return Math.round(Math.min(minimum, Math.max(CUSTOM_COLUMN_WIDTH_MIN, Math.floor(maxWidth))))
 }
 
 export type HomeTab = 'for-you' | 'following' | 'special-follow' | 'friend-circle'
@@ -202,6 +206,19 @@ export const WEIBO_CARD_SINGLE_MEDIA_MAX_WIDTH_STEP = 10
 export const DEFAULT_WEIBO_CARD_SINGLE_IMAGE_MAX_WIDTH = 450
 export const DEFAULT_WEIBO_CARD_SINGLE_VIDEO_MAX_WIDTH = 650
 
+export const NAVIGATION_ITEM_IDS = [
+  'home',
+  'groups',
+  'explore',
+  'favorites',
+  'history',
+  'notifications',
+  'profile',
+  'compose',
+] as const
+
+export type NavigationItemId = (typeof NAVIGATION_ITEM_IDS)[number]
+
 export interface FlatAppSettings {
   shellLayout: ShellLayout
   columnWidth: ColumnWidth
@@ -226,6 +243,7 @@ export interface FlatAppSettings {
   showDMs: boolean
   showProfile: boolean
   showCompose: boolean
+  navigationItemOrder: NavigationItemId[]
   xbEntryCollapsed: boolean
   sidebarCollapsed: boolean
   motionPreference: MotionPreference
@@ -327,6 +345,7 @@ export interface NavigationSettings extends Pick<
   | 'showDMs'
   | 'showProfile'
   | 'showCompose'
+  | 'navigationItemOrder'
   | 'xbEntryCollapsed'
   | 'sidebarCollapsed'
 > {}
@@ -487,6 +506,7 @@ export const DEFAULT_FLAT_APP_SETTINGS: FlatAppSettings = {
   showDMs: true,
   showProfile: true,
   showCompose: true,
+  navigationItemOrder: [...NAVIGATION_ITEM_IDS],
   xbEntryCollapsed: false,
   sidebarCollapsed: false,
   motionPreference: 'system',
@@ -580,6 +600,7 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
     showDMs: DEFAULT_FLAT_APP_SETTINGS.showDMs,
     showProfile: DEFAULT_FLAT_APP_SETTINGS.showProfile,
     showCompose: DEFAULT_FLAT_APP_SETTINGS.showCompose,
+    navigationItemOrder: DEFAULT_FLAT_APP_SETTINGS.navigationItemOrder,
     xbEntryCollapsed: DEFAULT_FLAT_APP_SETTINGS.xbEntryCollapsed,
     sidebarCollapsed: DEFAULT_FLAT_APP_SETTINGS.sidebarCollapsed,
   },
@@ -822,6 +843,16 @@ function normalizeFeedPrimaryActionOrder(value: unknown): FeedPrimaryActionId[] 
   }
 
   return unique
+}
+
+export function normalizeNavigationItemOrder(value: unknown): NavigationItemId[] {
+  if (!Array.isArray(value)) return [...NAVIGATION_ITEM_IDS]
+  const seen = new Set<NavigationItemId>()
+  for (const item of value) {
+    if (NAVIGATION_ITEM_IDS.includes(item as NavigationItemId)) seen.add(item as NavigationItemId)
+  }
+  for (const item of NAVIGATION_ITEM_IDS) seen.add(item)
+  return Array.from(seen)
 }
 
 /** 左侧时间线分组偏好（顺序 / 隐藏）。只接受 `tab:` 与 `group:` 键。 */
@@ -1179,6 +1210,7 @@ export function normalizeNavigationSettings(value: unknown): NavigationSettings 
     showDMs: result.showDMs,
     showProfile: result.showProfile,
     showCompose: result.showCompose,
+    navigationItemOrder: result.navigationItemOrder,
     xbEntryCollapsed: result.xbEntryCollapsed,
     sidebarCollapsed: result.sidebarCollapsed,
   }
@@ -1276,6 +1308,7 @@ function normalizeFlatAppSettings(value: unknown): FlatAppSettings {
       typeof candidate.showCompose === 'boolean'
         ? candidate.showCompose
         : DEFAULT_FLAT_APP_SETTINGS.showCompose,
+    navigationItemOrder: normalizeNavigationItemOrder(candidate.navigationItemOrder),
     xbEntryCollapsed:
       typeof candidate.xbEntryCollapsed === 'boolean'
         ? candidate.xbEntryCollapsed
@@ -1440,6 +1473,7 @@ export function normalizeAppSettings(value: unknown): AppSettings {
       showDMs: flat.showDMs,
       showProfile: flat.showProfile,
       showCompose: flat.showCompose,
+      navigationItemOrder: flat.navigationItemOrder,
       xbEntryCollapsed: flat.xbEntryCollapsed,
       sidebarCollapsed: flat.sidebarCollapsed,
     },

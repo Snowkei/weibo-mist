@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   exploreTabOptions,
-  moveTabOrder,
   orderTabsByPreference,
+  reorderTabOrder,
   savedListTabOptions,
 } from '@/lib/weibo/tab-order'
 
@@ -21,13 +21,14 @@ describe('排序标签工具', () => {
     ).toEqual(['c', 'a', 'new', 'b'])
   })
 
-  it('相邻交换生成新数组，边界移动保留原引用', () => {
-    const order = ['favorites', 'liked']
+  it('拖动排序支持向前、向后和跨多项移动，非法目标保留原引用', () => {
+    const order = ['favorites', 'liked', 'third']
 
-    expect(moveTabOrder(order, 'liked', -1)).toEqual(['liked', 'favorites'])
-    expect(moveTabOrder(order, 'favorites', -1)).toBe(order)
-    expect(moveTabOrder(order, 'liked', 1)).toBe(order)
-    expect(moveTabOrder(order, 'missing', 1)).toBe(order)
+    expect(reorderTabOrder(order, 'liked', 'favorites')).toEqual(['liked', 'favorites', 'third'])
+    expect(reorderTabOrder(order, 'favorites', 'third')).toEqual(['liked', 'third', 'favorites'])
+    expect(reorderTabOrder(order, 'favorites', 'favorites')).toBe(order)
+    expect(reorderTabOrder(order, 'missing', 'third')).toBe(order)
+    expect(reorderTabOrder(order, 'liked', 'missing')).toBe(order)
   })
 
   it('收藏与探索选项都遵循规范化后的偏好顺序', () => {

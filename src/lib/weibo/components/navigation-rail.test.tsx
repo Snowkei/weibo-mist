@@ -145,7 +145,7 @@ describe('NavigationRail', () => {
     mockMatchMedia(true)
     renderNavigationRail()
 
-    const followGroups = screen.getByRole('link', { name: '关注分组' })
+    const followGroups = screen.getByRole('link', { name: '分组' })
     expect(followGroups).toHaveAttribute('href', '/mygroups?view=groups')
     expect(followGroups).not.toHaveAttribute('aria-current')
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
@@ -173,7 +173,7 @@ describe('NavigationRail', () => {
       </QueryClientProvider>,
     )
 
-    expect(screen.getByRole('link', { name: '关注分组' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('link', { name: '分组' })).toHaveAttribute('aria-current', 'page')
     expect(screen.getByRole('link', { name: '主页' })).not.toHaveAttribute('aria-current')
   })
 

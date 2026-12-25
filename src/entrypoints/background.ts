@@ -61,6 +61,8 @@ export default defineBackground(() => {
 interface MweiboFetchMessage {
   type: 'mweibo-fetch'
   url: string
+  method?: 'GET' | 'POST'
+  body?: Record<string, string>
 }
 
 export function assertAllowedMweiboFetchUrl(url: string): void {
@@ -72,6 +74,8 @@ export function assertAllowedMweiboFetchUrl(url: string): void {
     const directMessageEndpoints = new Set([
       '/webim/2/direct_messages/contacts.json',
       '/webim/2/direct_messages/recent_messages.json',
+      '/webim/2/direct_messages/set_unread_count.json',
+      '/webim/groupchat/clear_unread.json',
     ])
     if (directMessageEndpoints.has(parsed.pathname)) return
     throw new Error('unsupported-mweibo-endpoint')
@@ -96,6 +100,16 @@ function getResponseContentType(response: Response): string | undefined {
 
 export async function handleMweiboFetch(message: MweiboFetchMessage): Promise<MweiboFetchResponse> {
   assertAllowedMweiboFetchUrl(message.url)
+  const method = message.method === 'POST' ? 'POST' : 'GET'
+  if (method === 'POST') {
+    const endpoint = new URL(message.url).pathname
+    if (
+      endpoint !== '/webim/2/direct_messages/set_unread_count.json' &&
+      endpoint !== '/webim/groupchat/clear_unread.json'
+    ) {
+      throw new Error('unsupported-mweibo-write-endpoint')
+    }
+  }
 
   const apiHost = new URL(message.url).hostname
   const xsrfCookie =
@@ -109,12 +123,15 @@ export async function handleMweiboFetch(message: MweiboFetchMessage): Promise<Mw
     // exactly; the session rule below supplies the API Referer it requires.
     ...(apiHost === 'm.weibo.cn' ? { 'x-requested-with': 'XMLHttpRequest' } : {}),
     ...(apiHost === 'm.weibo.cn' && xsrfCookie?.value ? { 'x-xsrf-token': xsrfCookie.value } : {}),
+    ...(method === 'POST' ? { 'content-type': 'application/x-www-form-urlencoded' } : {}),
   }
 
   await ensureMediaRequestHeaderRules()
   const response = await fetch(message.url, {
+    method,
     credentials: 'include',
     headers,
+    ...(method === 'POST' ? { body: new URLSearchParams(message.body ?? {}).toString() } : {}),
   })
   const contentType = getResponseContentType(response)
 

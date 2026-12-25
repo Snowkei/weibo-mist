@@ -8,7 +8,7 @@ import { InfiniteFeedList } from '@/lib/weibo/components/infinite-feed-list'
 import { SectionTabsHeader, TabOrderDialog } from '@/lib/weibo/components/sortable-section-tabs'
 import { favoritesInfiniteOptions } from '@/lib/weibo/data/weibo-data'
 import type { TimelinePage } from '@/lib/weibo/models/feed'
-import { moveTabOrder, SAVED_LIST_LABELS, savedListTabOptions } from '@/lib/weibo/tab-order'
+import { SAVED_LIST_LABELS, savedListTabOptions } from '@/lib/weibo/tab-order'
 
 export function FavoritesPage({
   source,
@@ -61,9 +61,9 @@ export function FavoritesPage({
     }
   }
 
-  const moveSavedList = (value: string, direction: -1 | 1) => {
-    const nextOrder = moveTabOrder(savedListOrder, value, direction)
-    if (nextOrder !== savedListOrder) {
+  const reorderSavedList = (nextOrder: string[]) => {
+    const currentOrder = options.map((option) => option.value)
+    if (nextOrder.some((value, index) => value !== currentOrder[index])) {
       void updateSettings({ tabs: { savedListOrder: nextOrder as SavedListTabId[] } })
     }
   }
@@ -96,7 +96,7 @@ export function FavoritesPage({
         description="调整“我的收藏”和“我的赞”在页面顶部的先后顺序，点击标签即可在两类内容之间切换。"
         listLabel="收藏标签顺序"
         items={options}
-        onMove={moveSavedList}
+        onReorder={reorderSavedList}
         onReset={() => void updateSettings({ tabs: { savedListOrder: [...SAVED_LIST_TAB_IDS] } })}
       />
 

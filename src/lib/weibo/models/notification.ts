@@ -71,6 +71,10 @@ export interface DirectMessageNotification {
   createdAtLabel: string
   source?: string
   unread?: number
+  /** WebIM 会话标识；用于一键已读，不展示在界面上。 */
+  conversationId?: string
+  /** 单聊使用 set_unread_count，群聊使用 groupchat/clear_unread。 */
+  conversationType?: 'user' | 'group'
 }
 
 export type NotificationItem =

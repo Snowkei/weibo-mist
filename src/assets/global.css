@@ -576,6 +576,193 @@
   }
 }
 
+/* ─── Tabs · liquid glass when enabled, plain web controls when disabled ─── */
+.mist-workspace [role='tab'] {
+  position: relative;
+  isolation: isolate;
+  transition:
+    color 180ms ease,
+    background-color 200ms ease,
+    border-color 200ms ease,
+    box-shadow 240ms ease,
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mist-workspace [role='tab']:active {
+  transform: scale(0.97);
+}
+.mist-workspace:not([data-glass-buttons='on']) [role='tab'] {
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.mist-workspace:not([data-glass-buttons='on']) [role='tab'][aria-selected='true'] {
+  color: var(--foreground);
+}
+/* Liquid Glass is one continuous refractive capsule, not a row of
+   individually beveled buttons. Only the selected segment forms a soft
+   glass lens inside the shared track. */
+.mist-workspace[data-glass-buttons='on'] [role='tablist'][data-liquid-tabs] {
+  position: relative;
+  flex: 0 1 auto;
+  width: fit-content;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border-color: rgba(255, 255, 255, 0.72);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.48) 0%,
+      rgba(255, 255, 255, 0.08) 48%,
+      rgba(255, 255, 255, 0.18) 100%
+    ),
+    radial-gradient(120% 180% at 14% -40%, rgba(255, 255, 255, 0.5), transparent 46%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(18, 28, 48, 0.055),
+    0 1px 2px rgba(18, 28, 48, 0.08),
+    0 8px 22px -16px rgba(18, 28, 48, 0.38);
+  backdrop-filter: blur(28px) saturate(185%) brightness(1.03);
+  -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.03);
+}
+.mist-workspace[data-glass-buttons='on'] [role='tablist'][data-liquid-tabs='grid'] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  flex: none;
+  width: 100%;
+}
+.mist-workspace[data-glass-buttons='on'] [data-liquid-tabs] [role='tab'] {
+  z-index: 1;
+  height: 32px;
+  padding-inline: 13px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background-color: transparent !important;
+  background-image: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: color-mix(in srgb, var(--foreground) 68%, transparent) !important;
+  text-shadow: none;
+  transition:
+    color 200ms ease,
+    background-color 220ms ease,
+    box-shadow 240ms ease,
+    transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mist-workspace[data-glass-buttons='on'] [data-liquid-tabs] [role='tab']:hover {
+  background-color: transparent !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.32), rgba(255, 255, 255, 0.08));
+  color: var(--foreground) !important;
+}
+.mist-workspace[data-glass-buttons='on'] [data-liquid-tabs] [role='tab'][aria-selected='true'] {
+  border-color: rgba(255, 255, 255, 0.78);
+  background-color: rgba(255, 255, 255, 0.56) !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.58) 0%,
+      rgba(255, 255, 255, 0.1) 52%,
+      rgba(255, 255, 255, 0.16) 100%
+    ),
+    radial-gradient(
+      110% 170% at 50% -20%,
+      color-mix(in srgb, var(--mist-accent) 15%, transparent),
+      transparent 68%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(18, 28, 48, 0.045),
+    0 1px 2px rgba(18, 28, 48, 0.1),
+    0 5px 12px -8px rgba(18, 28, 48, 0.3);
+  backdrop-filter: blur(16px) saturate(190%) brightness(1.05);
+  -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(1.05);
+  color: var(--mist-accent) !important;
+}
+.mist-workspace[data-glass-buttons='on'] [role='tab'] > span[aria-hidden='true'] {
+  opacity: 0 !important;
+}
+:is(.dark, :host(.dark))
+  .mist-workspace[data-glass-buttons='on']
+  [role='tablist'][data-liquid-tabs] {
+  border-color: rgba(255, 255, 255, 0.16);
+  background-color: rgba(14, 16, 24, 0.46);
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.11) 0%,
+      rgba(255, 255, 255, 0.025) 52%,
+      rgba(255, 255, 255, 0.05) 100%
+    ),
+    radial-gradient(120% 180% at 14% -40%, rgba(255, 255, 255, 0.12), transparent 48%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.34),
+    0 10px 26px -18px rgba(0, 0, 0, 0.72);
+}
+:is(.dark, :host(.dark)) .mist-workspace[data-glass-buttons='on'] [data-liquid-tabs] [role='tab'] {
+  color: color-mix(in srgb, var(--foreground) 62%, transparent) !important;
+}
+:is(.dark, :host(.dark))
+  .mist-workspace[data-glass-buttons='on']
+  [data-liquid-tabs]
+  [role='tab']:hover {
+  background-color: transparent !important;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.035));
+  color: var(--foreground) !important;
+}
+:is(.dark, :host(.dark))
+  .mist-workspace[data-glass-buttons='on']
+  [data-liquid-tabs]
+  [role='tab'][aria-selected='true'] {
+  border-color: rgba(255, 255, 255, 0.24);
+  background-color: rgba(255, 255, 255, 0.13) !important;
+  background-image:
+    linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.18) 0%,
+      rgba(255, 255, 255, 0.045) 52%,
+      rgba(255, 255, 255, 0.06) 100%
+    ),
+    radial-gradient(
+      110% 170% at 50% -20%,
+      color-mix(in srgb, var(--mist-accent) 24%, transparent),
+      transparent 66%
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18),
+    0 2px 5px rgba(0, 0, 0, 0.16);
+  color: var(--mist-accent-bright) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mist-workspace [role='tab'] {
+    transition: none !important;
+  }
+  .mist-workspace [role='tab']:active {
+    transform: none !important;
+  }
+}
+
+/* The rail is a floating surface, not a bordered panel. Collapsed controls
+   must keep their full 44px hit target inside the 56px rail. */
+.mist-nav-rail,
+.mist-nav-rail::before,
+.mist-nav-rail::after {
+  border: 0 !important;
+  border-inline: 0 !important;
+  box-shadow: none !important;
+}
+.mist-nav-rail .mist-nav-item {
+  flex: 0 0 auto;
+}
+.mist-nav-rail .mist-nav-item.mist-nav-item {
+  overflow: visible;
+}
+
 /* ═══════════════════════════════════════════════════════════════════════
    Mist 3.2 · Liquid Glass — visual refinement layer
    Everything here is additive: data, forms, keyboard paths and scroll roots
@@ -630,18 +817,7 @@
 /* ── Navigation rail ────────────────────────────────────────────────── */
 .mist-nav-rail {
   position: relative;
-  border-right: 1px solid transparent;
-  border-image: linear-gradient(
-      to bottom,
-      transparent 0%,
-      color-mix(in srgb, var(--mist-hairline-strong) 55%, transparent) 14%,
-      var(--mist-hairline-strong) 50%,
-      color-mix(in srgb, var(--mist-hairline-strong) 55%, transparent) 86%,
-      transparent 100%
-    )
-    1;
   background: var(--mist-rail-bg);
-  box-shadow: var(--mist-rail-shadow);
   backdrop-filter: blur(32px) saturate(170%);
   -webkit-backdrop-filter: blur(32px) saturate(170%);
 }

@@ -337,4 +337,35 @@ describe('CommentCard', () => {
     fireEvent.click(screen.getByRole('button', { name: '查看 1 条回复' }))
     expect(screen.getByText('nested reply')).toBeInTheDocument()
   })
+
+  it('uses the same pill geometry and icon size for reply and like actions', () => {
+    const queryClient = new QueryClient()
+    const item: CommentItem = {
+      id: 'c1',
+      text: 'uniform actions',
+      createdAtLabel: 'now',
+      author: { id: '1', name: 'A', avatarUrl: null },
+      likeCount: 8,
+      images: [],
+      replyComment: null,
+      comments: [],
+    }
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <CommentCard item={item} rootStatusId="s1" authorUid="root-author" />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const reply = screen.getByRole('button', { name: '回复评论' })
+    const like = screen.getByRole('button', { name: '点赞评论' })
+    for (const button of [reply, like]) {
+      expect(button).toHaveClass('h-8', 'min-h-8', 'rounded-full', 'text-xs')
+      expect(button).not.toHaveClass('min-h-10')
+      expect(button.querySelector('svg')).toHaveClass('size-4')
+      expect(button.querySelector('svg')).not.toHaveClass('size-3.5')
+    }
+  })
 })

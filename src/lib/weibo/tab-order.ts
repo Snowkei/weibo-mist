@@ -33,17 +33,19 @@ export function orderTabsByPreference<T extends { value: string }>(
   return ordered
 }
 
-/** 交换相邻标签；越界时返回原数组引用，调用方据此跳过持久化。 */
-export function moveTabOrder(order: readonly string[], value: string, direction: -1 | 1): string[] {
-  const index = order.indexOf(value)
-  const target = index + direction
-  if (index < 0 || target < 0 || target >= order.length) return order as string[]
+/** 将 activeId 拖到 overId 的位置；无法定位或位置未变化时返回原数组引用。 */
+export function reorderTabOrder(
+  order: readonly string[],
+  activeId: string,
+  overId: string,
+): string[] {
+  const fromIndex = order.indexOf(activeId)
+  const toIndex = order.indexOf(overId)
+  if (fromIndex < 0 || toIndex < 0 || fromIndex === toIndex) return order as string[]
   const next = [...order]
-  const current = next[index]
-  const neighbor = next[target]
-  if (current === undefined || neighbor === undefined) return order as string[]
-  next[index] = neighbor
-  next[target] = current
+  const [moved] = next.splice(fromIndex, 1)
+  if (moved === undefined) return order as string[]
+  next.splice(toIndex, 0, moved)
   return next
 }
 
