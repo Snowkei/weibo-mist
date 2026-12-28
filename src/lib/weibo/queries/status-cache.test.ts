@@ -4,11 +4,14 @@ import { describe, expect, it, vi } from 'vitest'
 import type { FeedItem } from '@/lib/weibo/models/feed'
 import type { CommentItem } from '@/lib/weibo/models/status'
 import {
+  enqueueStatusMutation,
+  findCommentInCache,
+  findStatusInCache,
   optimisticallyRemoveStatusFromFavorites,
   optimisticallyIncrementStatusComments,
-  optimisticallyToggleCommentLike,
-  optimisticallyToggleStatusFavorite,
-  optimisticallyToggleStatusLike,
+  optimisticallySetCommentLike,
+  optimisticallySetStatusFavorite,
+  optimisticallySetStatusLike,
   refreshStatusCommentLists,
   refreshStatusFavoriteLists,
   refreshStatusLikeLists,
@@ -70,7 +73,7 @@ describe('status-cache', () => {
     queryClient.setQueryData(['weibo', 'timeline'], { pages: [{ items: [root, wrapper] }] })
     queryClient.setQueryData(['weibo', 'status', 'retweeted'], { status: retweeted })
 
-    await optimisticallyToggleStatusLike(queryClient, retweeted)
+    await optimisticallySetStatusLike(queryClient, retweeted.id, true)
 
     const feed = queryClient.getQueryData<{ pages: Array<{ items: FeedItem[] }> }>([
       'weibo',
@@ -89,7 +92,7 @@ describe('status-cache', () => {
     const item = createFeedItem({ id: 'status-1', favorited: false })
     queryClient.setQueryData(['weibo', 'timeline'], { pages: [{ items: [item] }] })
 
-    const context = await optimisticallyToggleStatusFavorite(queryClient, item)
+    const context = await optimisticallySetStatusFavorite(queryClient, item.id, true)
     expect(
       queryClient.getQueryData<{ pages: Array<{ items: FeedItem[] }> }>(['weibo', 'timeline'])
         ?.pages[0]?.items[0]?.favorited,
@@ -112,13 +115,9 @@ describe('status-cache', () => {
     })
     queryClient.setQueryData(['weibo', 'timeline'], { pages: [{ items: [item] }] })
 
-    const likeContext = await optimisticallyToggleStatusLike(queryClient, item)
-    const likedItem = queryClient.getQueryData<{ pages: Array<{ items: FeedItem[] }> }>([
-      'weibo',
-      'timeline',
-    ])?.pages[0]?.items[0]
+    const likeContext = await optimisticallySetStatusLike(queryClient, item.id, true)
 
-    const favoriteContext = await optimisticallyToggleStatusFavorite(queryClient, likedItem ?? item)
+    const favoriteContext = await optimisticallySetStatusFavorite(queryClient, item.id, true)
     expect(favoriteContext).toBeDefined()
 
     restoreStatusCacheMutation(queryClient, likeContext)
@@ -141,7 +140,7 @@ describe('status-cache', () => {
     })
     queryClient.setQueryData(['weibo', 'timeline'], { pages: [{ items: [item] }] })
 
-    const context = await optimisticallyToggleStatusFavorite(queryClient, item)
+    const context = await optimisticallySetStatusFavorite(queryClient, item.id, false)
 
     expect(
       queryClient
@@ -214,7 +213,7 @@ describe('status-cache', () => {
       pages: [{ items: [parent] }],
     })
 
-    await optimisticallyToggleCommentLike(queryClient, child)
+    await optimisticallySetCommentLike(queryClient, child.id, true)
 
     const comments = queryClient.getQueryData<{ pages: Array<{ items: CommentItem[] }> }>([
       'weibo',
@@ -238,7 +237,7 @@ describe('status-cache', () => {
       nextCursor: null,
     })
 
-    await optimisticallyToggleCommentLike(queryClient, child)
+    await optimisticallySetCommentLike(queryClient, child.id, true)
 
     const feedComments = queryClient.getQueryData<{
       items: CommentItem[]
@@ -252,6 +251,124 @@ describe('status-cache', () => {
     expect(feedComments?.items[0]?.comments[0]?.likeCount).toBe(5)
     expect(nestedComments?.items[0]?.liked).toBe(true)
     expect(nestedComments?.items[0]?.likeCount).toBe(5)
+  })
+
+  it('sets status like to an explicit target without double counting and restores per-key snapshots', async () => {
+    const queryClient = new QueryClient()
+    const stale = createFeedItem({
+      id: 'status-1',
+      liked: false,
+      stats: { likes: 1, comments: 0, reposts: 0 },
+    })
+    const fresh = createFeedItem({
+      id: 'status-1',
+      liked: true,
+      stats: { likes: 1, comments: 0, reposts: 0 },
+    })
+    queryClient.setQueryData(['weibo', 'timeline'], { pages: [{ items: [stale, stale] }] })
+    queryClient.setQueryData(['weibo', 'status', 'status-1'], { status: fresh })
+
+    const context = await optimisticallySetStatusLike(queryClient, 'status-1', true)
+    const timelineItems = () =>
+      queryClient.getQueryData<{ pages: Array<{ items: FeedItem[] }> }>(['weibo', 'timeline'])
+        ?.pages[0]?.items ?? []
+    const detail = () =>
+      queryClient.getQueryData<{ status: FeedItem }>(['weibo', 'status', 'status-1'])?.status
+
+    // 两个旧副本都从 false → true 各加一；已是 true 的详情副本不重复计数
+    expect(timelineItems().map((item) => [item.liked, item.stats.likes])).toEqual([
+      [true, 2],
+      [true, 2],
+    ])
+    expect(detail()?.liked).toBe(true)
+    expect(detail()?.stats.likes).toBe(1)
+    expect(findStatusInCache(queryClient, 'status-1')?.liked).toBe(true)
+
+    // 同一目标态重复写入不会把计数再加一
+    await optimisticallySetStatusLike(queryClient, 'status-1', true)
+    expect(timelineItems()[0]?.stats.likes).toBe(2)
+    expect(detail()?.stats.likes).toBe(1)
+
+    restoreStatusCacheMutation(queryClient, context)
+    expect(timelineItems().map((item) => [item.liked, item.stats.likes])).toEqual([
+      [false, 1],
+      [false, 1],
+    ])
+    expect(detail()?.liked).toBe(true)
+    expect(detail()?.stats.likes).toBe(1)
+  })
+
+  it('sets comment like to an explicit target without double counting and restores per-key snapshots', async () => {
+    const queryClient = new QueryClient()
+    const stale = createCommentItem({ id: 'child', liked: false, likeCount: 4 })
+    const fresh = createCommentItem({ id: 'child', liked: true, likeCount: 4 })
+    queryClient.setQueryData(['weibo', 'feed-comments', 'status-1'], {
+      items: [createCommentItem({ id: 'parent', comments: [stale] })],
+      totalNumber: 1,
+    })
+    queryClient.setQueryData(['weibo', 'nested-comments', 'parent'], {
+      items: [fresh],
+      nextCursor: null,
+    })
+
+    const context = await optimisticallySetCommentLike(queryClient, 'child', true)
+    const feedChild = () =>
+      queryClient.getQueryData<{ items: CommentItem[] }>(['weibo', 'feed-comments', 'status-1'])
+        ?.items[0]?.comments[0]
+    const nestedChild = () =>
+      queryClient.getQueryData<{ items: CommentItem[] }>(['weibo', 'nested-comments', 'parent'])
+        ?.items[0]
+
+    expect(feedChild()?.liked).toBe(true)
+    expect(feedChild()?.likeCount).toBe(5)
+    expect(nestedChild()?.liked).toBe(true)
+    expect(nestedChild()?.likeCount).toBe(4)
+    expect(findCommentInCache(queryClient, 'child')?.likeCount).toBe(5)
+
+    await optimisticallySetCommentLike(queryClient, 'child', true)
+    expect(feedChild()?.likeCount).toBe(5)
+    expect(nestedChild()?.likeCount).toBe(4)
+
+    restoreStatusCacheMutation(queryClient, context)
+    expect(feedChild()?.liked).toBe(false)
+    expect(feedChild()?.likeCount).toBe(4)
+    expect(nestedChild()?.liked).toBe(true)
+    expect(nestedChild()?.likeCount).toBe(4)
+  })
+})
+
+describe('enqueueStatusMutation', () => {
+  it('runs tasks sharing a key in order and keeps going after a failure', async () => {
+    const queryClient = new QueryClient()
+    const events: string[] = []
+    let releaseFirst: () => void = () => {}
+    const firstGate = new Promise<void>((resolve) => {
+      releaseFirst = resolve
+    })
+
+    const first = enqueueStatusMutation(queryClient, 'status-like:1', async () => {
+      events.push('first:start')
+      await firstGate
+      events.push('first:end')
+      throw new Error('boom')
+    })
+    const second = enqueueStatusMutation(queryClient, 'status-like:1', async () => {
+      events.push('second:start')
+      return 'second'
+    })
+    const other = enqueueStatusMutation(queryClient, 'status-like:2', async () => {
+      events.push('other:start')
+      return 'other'
+    })
+
+    // 不同键互不阻塞
+    await expect(other).resolves.toBe('other')
+    expect(events).toEqual(['first:start', 'other:start'])
+
+    releaseFirst()
+    await expect(first).rejects.toThrow('boom')
+    await expect(second).resolves.toBe('second')
+    expect(events).toEqual(['first:start', 'other:start', 'first:end', 'second:start'])
   })
 })
 

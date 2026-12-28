@@ -22,6 +22,7 @@ import {
   loadHomeTimeline,
   loadLikedStatuses,
   loadNestedComments,
+  locateStatusCommentThread,
   loadProfileAssignedGroups,
   loadProfileAvailableGroups,
   loadProfilePosts,
@@ -100,6 +101,7 @@ export {
   loadComments,
   loadDirectMessages,
   loadEmoticonConfig,
+  locateStatusCommentThread,
   loadExploreGroups,
   loadExploreHot,
   loadFavorites,
@@ -358,6 +360,27 @@ export function statusCommentsInfiniteOptions(statusId: string, authorId: string
     getNextPageParam: (lastPage: StatusCommentsPage) => lastPage.nextCursor ?? undefined,
     maxPages: COMMENT_INFINITE_QUERY_MAX_PAGES,
     enabled: statusId !== '' && authorId !== '',
+  }
+}
+
+/**
+ * 通知深链的只读定位查询：与普通评论列表互不干扰，避免把整页热度评论
+ * 顺序改成时间序。命中后由详情页把目标线程置顶、展开并高亮。
+ */
+export function statusCommentTargetQueryOptions(
+  statusId: string,
+  authorId: string,
+  commentId: string | null,
+  rootCommentId?: string | null,
+) {
+  const rootId = rootCommentId || commentId || ''
+  return {
+    queryKey: ['weibo', 'status-comment-target', statusId, commentId ?? '', rootId] as const,
+    queryFn: () => locateStatusCommentThread(statusId, authorId, commentId!, rootId),
+    enabled:
+      statusId !== '' && authorId !== '' && commentId !== null && commentId !== '' && rootId !== '',
+    staleTime: 2 * 60 * 1000,
+    retry: 1,
   }
 }
 

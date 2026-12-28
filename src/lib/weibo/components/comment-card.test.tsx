@@ -1,13 +1,26 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
+import { toast } from 'sonner'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { APP_SETTINGS_STORAGE_KEY } from '@/lib/app-settings'
 import { getAppSettingsStore, resetAppSettingsStoreForTest } from '@/lib/app-settings-store'
 import { CommentCard } from '@/lib/weibo/components/comment-card'
-import { loadNestedComments } from '@/lib/weibo/data/weibo-io'
+import { cancelCommentLike, loadNestedComments, setCommentLike } from '@/lib/weibo/data/weibo-io'
 import type { CommentItem } from '@/lib/weibo/models/status'
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+    info: vi.fn(),
+    warning: vi.fn(),
+    message: vi.fn(),
+    loading: vi.fn(),
+    dismiss: vi.fn(),
+  },
+}))
 
 vi.mock('@/lib/weibo/data/weibo-io', () => ({
   cancelCommentLike: vi.fn(),
@@ -34,9 +47,80 @@ vi.mock('@/lib/weibo/hooks/use-font-settings', () => ({
 const thumb = 'https://example.com/t.jpg'
 const large = 'https://example.com/l.jpg'
 
+function createDeferred() {
+  let resolve!: () => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<void>((res, rej) => {
+    resolve = () => res()
+    reject = rej
+  })
+  return { promise, resolve, reject }
+}
+
+/** 订阅评论缓存的两张副本：模拟同一评论同时出现在多个列/弹层里。 */
+function CommentThread({ initial }: { initial: CommentItem }) {
+  const query = useQuery({
+    queryKey: ['weibo', 'status-comments', 's1'],
+    queryFn: () => ({ pages: [{ items: [initial] }] }),
+    initialData: { pages: [{ items: [initial] }] },
+    staleTime: Infinity,
+  })
+  const item = query.data.pages[0]?.items[0]
+  if (!item) {
+    return null
+  }
+
+  return (
+    <>
+      <CommentCard item={item} rootStatusId="s1" authorUid="root-author" />
+      <CommentCard item={item} rootStatusId="s1" authorUid="root-author" />
+    </>
+  )
+}
+
+function createThreadComment(overrides: Partial<CommentItem> = {}): CommentItem {
+  return {
+    id: 'c1',
+    text: 'shared comment',
+    createdAtLabel: 'now',
+    author: { id: '1', name: 'A', avatarUrl: null },
+    likeCount: 1,
+    liked: false,
+    images: [],
+    replyComment: null,
+    comments: [],
+    ...overrides,
+  }
+}
+
+function readThreadComment(queryClient: QueryClient): CommentItem | undefined {
+  const data = queryClient.getQueryData<{ pages: Array<{ items: CommentItem[] }> }>([
+    'weibo',
+    'status-comments',
+    's1',
+  ])
+  return data?.pages[0]?.items[0]
+}
+
+function renderCommentThread(initial: CommentItem) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>
+        <CommentThread initial={initial} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  )
+  return queryClient
+}
+
 describe('CommentCard', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.mocked(setCommentLike).mockReset()
+    vi.mocked(cancelCommentLike).mockReset()
     Object.defineProperty(globalThis, 'browser', {
       writable: true,
       value: {
@@ -251,6 +335,53 @@ describe('CommentCard', () => {
     expect(screen.getByText('博主')).toBeInTheDocument()
   })
 
+  it('auto-expands and highlights the reply targeted by a notification deep link', () => {
+    const queryClient = new QueryClient()
+    const item: CommentItem = {
+      id: 'root-1',
+      text: 'root notification comment',
+      createdAtLabel: 'now',
+      author: { id: '2', name: 'Root', avatarUrl: null },
+      likeCount: 0,
+      images: [],
+      replyComment: null,
+      comments: [
+        {
+          id: 'reply-602',
+          text: 'deep-linked nested reply',
+          createdAtLabel: 'now',
+          author: { id: '3', name: 'Reply', avatarUrl: null },
+          likeCount: 0,
+          images: [],
+          replyComment: null,
+          comments: [],
+        },
+      ],
+      moreInfoText: '查看更多回复',
+    }
+
+    const { container } = render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <CommentCard
+            item={item}
+            rootStatusId="s1"
+            authorUid="author"
+            focusCommentId="reply-602"
+          />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    const focused = container.querySelector('[data-comment-focus="true"]')
+    expect(focused).toHaveAttribute('data-mist-comment-id', 'reply-602')
+    expect(focused).toHaveClass('mist-comment-focus')
+    expect(screen.getByText('deep-linked nested reply')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /查看 \d+ 条回复/ })).toBeNull()
+    expect(screen.getByRole('button', { name: '查看更多回复' })).toBeInTheDocument()
+    expect(loadNestedComments).not.toHaveBeenCalled()
+  })
+
   it('applies comment metadata and image display settings', () => {
     getAppSettingsStore().setState({
       feed: {
@@ -367,5 +498,88 @@ describe('CommentCard', () => {
       expect(button.querySelector('svg')).toHaveClass('size-4')
       expect(button.querySelector('svg')).not.toHaveClass('size-3.5')
     }
+  })
+
+  it('serializes rapid likes on two copies of one comment into a single write', async () => {
+    const gate = createDeferred()
+    vi.mocked(setCommentLike).mockReturnValueOnce(gate.promise)
+    const queryClient = renderCommentThread(createThreadComment())
+
+    const buttons = screen.getAllByRole('button', { name: '点赞评论' })
+    expect(buttons).toHaveLength(2)
+    fireEvent.click(buttons[0]!)
+    fireEvent.click(buttons[1]!)
+
+    await waitFor(() => {
+      const comment = readThreadComment(queryClient)
+      expect(comment?.liked).toBe(true)
+      expect(comment?.likeCount).toBe(2)
+    })
+    // 第二次点击排队等待第一次写入落定；缓存已是目标态，不再重复请求
+    expect(setCommentLike).toHaveBeenCalledTimes(1)
+    expect(setCommentLike).toHaveBeenCalledWith('c1')
+    expect(cancelCommentLike).not.toHaveBeenCalled()
+
+    const pendingButtons = screen.getAllByRole('button', { name: '取消点赞' })
+    expect(pendingButtons).toHaveLength(2)
+    for (const button of pendingButtons) {
+      expect(button).toBeDisabled()
+      expect(button).toHaveAttribute('aria-busy', 'true')
+    }
+
+    await act(async () => {
+      gate.resolve()
+    })
+    await waitFor(() => {
+      for (const button of screen.getAllByRole('button', { name: '取消点赞' })) {
+        expect(button).toBeEnabled()
+        expect(button).not.toHaveAttribute('aria-busy')
+      }
+    })
+    expect(setCommentLike).toHaveBeenCalledTimes(1)
+    expect(readThreadComment(queryClient)?.likeCount).toBe(2)
+
+    // 落定后再点一次 → 取消点赞
+    vi.mocked(cancelCommentLike).mockResolvedValueOnce(undefined)
+    fireEvent.click(screen.getAllByRole('button', { name: '取消点赞' })[0]!)
+    await waitFor(() => {
+      expect(cancelCommentLike).toHaveBeenCalledWith('c1')
+      expect(readThreadComment(queryClient)?.liked).toBe(false)
+      expect(readThreadComment(queryClient)?.likeCount).toBe(1)
+    })
+    await waitFor(() => expect(screen.getAllByRole('button', { name: '点赞评论' })).toHaveLength(2))
+    expect(setCommentLike).toHaveBeenCalledTimes(1)
+    expect(cancelCommentLike).toHaveBeenCalledTimes(1)
+  })
+
+  it('rolls back a failed comment like and retries the queued click once', async () => {
+    vi.mocked(setCommentLike)
+      .mockRejectedValueOnce(new Error('点赞失败'))
+      .mockResolvedValueOnce(undefined)
+    const queryClient = renderCommentThread(createThreadComment())
+
+    const buttons = screen.getAllByRole('button', { name: '点赞评论' })
+    expect(buttons).toHaveLength(2)
+    fireEvent.click(buttons[0]!)
+    fireEvent.click(buttons[1]!)
+
+    await waitFor(() => {
+      expect(setCommentLike).toHaveBeenCalledTimes(2)
+      const comment = readThreadComment(queryClient)
+      expect(comment?.liked).toBe(true)
+      expect(comment?.likeCount).toBe(2)
+    })
+    expect(setCommentLike).toHaveBeenNthCalledWith(1, 'c1')
+    expect(setCommentLike).toHaveBeenNthCalledWith(2, 'c1')
+    expect(cancelCommentLike).not.toHaveBeenCalled()
+    // 第一次失败回滚并提示一次；排队中的第二次重试成功，不再额外提示
+    expect(toast.error).toHaveBeenCalledTimes(1)
+    expect(toast.error).toHaveBeenCalledWith('点赞失败')
+    expect(toast.success).not.toHaveBeenCalled()
+    await waitFor(() => {
+      for (const button of screen.getAllByRole('button', { name: '取消点赞' })) {
+        expect(button).toBeEnabled()
+      }
+    })
   })
 })

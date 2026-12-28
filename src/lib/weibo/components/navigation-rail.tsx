@@ -312,7 +312,13 @@ export function NavigationRail({
             isCollapsed && 'w-full items-center',
           )}
         >
-          <div className={cn('flex shrink-0 flex-col gap-1', isCollapsed && 'items-center')}>
+          <div
+            className={cn(
+              'scrollbar-none flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto overscroll-contain',
+              isCollapsed && 'w-full items-center',
+            )}
+            data-testid="primary-navigation-scroll"
+          >
             <NavButton
               label="主页"
               ariaLabel="主页"
@@ -448,7 +454,7 @@ export function NavigationRail({
             role="group"
             aria-label="界面控制"
             className={cn(
-              'relative z-10 mt-auto shrink-0 pt-3',
+              'relative z-10 shrink-0 pt-3',
               isCollapsed && 'flex w-full justify-center',
             )}
           >

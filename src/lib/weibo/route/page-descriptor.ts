@@ -8,7 +8,15 @@ export type WeiboPageDescriptor =
       /** 左侧“关注分组”一级页：顶部为全部分组标签，不再作为首页时间线渲染。 */
       followGroups?: boolean
     }
-  | { kind: 'status'; authorId: string; statusId: string }
+  | {
+      kind: 'status'
+      authorId: string
+      statusId: string
+      /** 从评论通知进入时，要定位的评论或回复 ID。 */
+      commentId?: string
+      /** 目标评论所属的一级评论 ID（楼中楼线程根）。 */
+      rootCommentId?: string
+    }
   | {
       kind: 'profile'
       profileId: string

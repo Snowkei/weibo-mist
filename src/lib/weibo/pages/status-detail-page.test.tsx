@@ -52,6 +52,15 @@ vi.mock('@/lib/weibo/components/status-card', () => ({
   },
 }))
 
+vi.mock('sonner', () => ({
+  toast: {
+    error: vi.fn(),
+    success: vi.fn(),
+  },
+}))
+
+import { toast } from 'sonner'
+
 import { APP_SETTINGS_STORAGE_KEY } from '@/lib/app-settings'
 import { getAppSettingsStore, resetAppSettingsStoreForTest } from '@/lib/app-settings-store'
 import { loadStatusComments, loadStatusDetail } from '@/lib/weibo/data/weibo-io'
@@ -212,6 +221,24 @@ describe('StatusDetailPage', () => {
     expect(await screen.findByText('reply')).toBeInTheDocument()
     expect(await screen.findByText('nested reply')).toBeInTheDocument()
     expect(await screen.findByText('third level reply')).toBeInTheDocument()
+  })
+
+  it('reports a failed manual comment refresh without claiming success', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/1/501']}>
+          <StatusDetailPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    )
+
+    await screen.findByText('reply')
+    vi.mocked(loadStatusComments).mockRejectedValueOnce(new Error('refresh failed'))
+    fireEvent.click(screen.getByRole('button', { name: '刷新评论' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('refresh failed'))
+    expect(toast.success).not.toHaveBeenCalledWith('评论刷新成功')
   })
 
   it('passes the status to the detail StatusCard adapter', async () => {

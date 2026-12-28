@@ -10,11 +10,13 @@ export function CommentList({
   emptyLabel,
   rootStatusId,
   authorUid,
+  focusCommentId,
 }: {
   comments: CommentItem[]
   emptyLabel: string
   rootStatusId: string
   authorUid?: string
+  focusCommentId?: string
 }) {
   const contentFilter = useContentFilter()
   const visibleComments = useMemo(
@@ -29,7 +31,12 @@ export function CommentList({
     <div className="flex flex-col">
       {visibleComments.map((item) => (
         <div key={item.id} className="py-3 first:pt-0 last:pb-0">
-          <CommentCard item={item} rootStatusId={rootStatusId} authorUid={authorUid} />
+          <CommentCard
+            item={item}
+            rootStatusId={rootStatusId}
+            authorUid={authorUid}
+            focusCommentId={focusCommentId}
+          />
         </div>
       ))}
     </div>

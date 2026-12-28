@@ -22,7 +22,7 @@ import {
 } from 'react'
 import { toast } from 'sonner'
 
-import { clampColumnWidth, COLUMN_WIDTH_PX, CUSTOM_COLUMN_WIDTH_MIN } from '@/lib/app-settings'
+import { clampColumnWidth, columnWidthBounds, COLUMN_WIDTH_PX } from '@/lib/app-settings'
 import { AuxiliaryColumnView } from '@/lib/weibo/workspace/auxiliary-column'
 import { type AuxiliaryColumn } from '@/lib/weibo/workspace/workspace-store'
 
@@ -348,10 +348,7 @@ export function SortableColumnCanvas({
 
   const mainWidthBudget = layoutBudgets?.primary
   const fittedMainColumnWidth = clampColumnWidth(mainColumnWidth, mainWidthBudget)
-  const mainWidthMaximum =
-    mainWidthBudget === undefined
-      ? undefined
-      : Math.max(CUSTOM_COLUMN_WIDTH_MIN, Math.floor(mainWidthBudget))
+  const mainWidthBounds = columnWidthBounds(mainWidthBudget)
 
   const finishMainResize = useCallback(async () => {
     if (!mainResizeStartRef.current) return
@@ -397,7 +394,7 @@ export function SortableColumnCanvas({
       const previousWidth = fittedMainColumnWidth
       const nextWidth =
         event.key === 'Home'
-          ? clampColumnWidth(CUSTOM_COLUMN_WIDTH_MIN, mainWidthBudget)
+          ? mainWidthBounds.min
           : clampColumnWidth(
               previousWidth + (event.key === 'ArrowRight' ? 10 : -10),
               mainWidthBudget,
@@ -406,7 +403,7 @@ export function SortableColumnCanvas({
       setMainColumnWidth(nextWidth)
       void onMainWidthChange?.(nextWidth)
     },
-    [fittedMainColumnWidth, mainWidthBudget, onMainWidthChange],
+    [fittedMainColumnWidth, mainWidthBounds.min, mainWidthBudget, onMainWidthChange],
   )
 
   useEffect(() => {
@@ -526,8 +523,8 @@ export function SortableColumnCanvas({
               role="separator"
               aria-orientation="vertical"
               aria-label="调整主列宽"
-              aria-valuemin={CUSTOM_COLUMN_WIDTH_MIN}
-              aria-valuemax={mainWidthMaximum}
+              aria-valuemin={mainWidthBounds.min}
+              aria-valuemax={mainWidthBounds.max}
               aria-valuenow={fittedMainColumnWidth}
               data-column-control
               className="hover:bg-primary/20 focus-visible:bg-primary/20 absolute top-0 right-0 z-10 h-full w-2 cursor-col-resize touch-none border-0 bg-transparent p-0 outline-none focus-visible:ring-2 focus-visible:ring-inset"

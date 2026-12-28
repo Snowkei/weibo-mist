@@ -33,6 +33,30 @@ describe('parseWeiboUrl', () => {
     })
   })
 
+  it('keeps a numeric comment notification target on a status URL', () => {
+    expect(
+      parseWeiboUrl(
+        'https://weibo.com/1969776354/PiR8A7d0z?comment_id=5380294224118712&root_comment_id=5380280212783688',
+      ),
+    ).toEqual({
+      kind: 'status',
+      authorId: '1969776354',
+      statusId: 'PiR8A7d0z',
+      commentId: '5380294224118712',
+      rootCommentId: '5380280212783688',
+    })
+  })
+
+  it('defaults the reply thread root to the target and ignores malformed ids', () => {
+    expect(parseWeiboUrl('https://weibo.com/1969776354/PiR8A7d0z?comment_id=602')).toMatchObject({
+      commentId: '602',
+      rootCommentId: '602',
+    })
+    expect(
+      parseWeiboUrl('https://weibo.com/1969776354/PiR8A7d0z?comment_id=not-a-number'),
+    ).not.toHaveProperty('commentId')
+  })
+
   it('parses a profile URL', () => {
     expect(parseWeiboUrl('https://weibo.com/u/1969776354')).toEqual({
       kind: 'profile',

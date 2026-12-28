@@ -272,6 +272,57 @@ describe('sortable column canvas', () => {
     expect(onMainWidthChange).toHaveBeenCalledWith(826)
   })
 
+  it('shrinks the primary column below 300px only as far as the responsive minimum', async () => {
+    const renderCanvas = () =>
+      render(
+        <SortableColumnCanvas
+          auxiliaryColumns={[]}
+          columnWidthPx={480}
+          focusedColumnId={null}
+          shouldReduceMotion
+          assignMainScrollRef={() => {}}
+          contentMainRef={{ current: null }}
+          trailing={<div data-testid="trailing-rail">右栏</div>}
+        >
+          主列
+        </SortableColumnCanvas>,
+      )
+    const prepareBudget = (canvasWidth: number) => {
+      const canvas = document.querySelector<HTMLElement>('[data-column-canvas]')!
+      const row = canvas.firstElementChild as HTMLElement
+      const trailing = screen.getByTestId('trailing-rail')
+      row.style.paddingLeft = '12px'
+      row.style.paddingRight = '12px'
+      Object.defineProperty(canvas, 'clientWidth', { configurable: true, value: canvasWidth })
+      vi.spyOn(trailing, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 350, 800))
+    }
+
+    const { unmount } = renderCanvas()
+    prepareBudget(669)
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    let handle = screen.getByRole('separator', { name: '调整主列宽' })
+    expect(handle).toHaveAttribute('aria-valuemin', '295')
+    expect(handle).toHaveAttribute('aria-valuemax', '295')
+    expect(handle).toHaveAttribute('aria-valuenow', '295')
+    expect(document.querySelector('[data-primary-column]')).toHaveStyle({ width: '295px' })
+    unmount()
+
+    renderCanvas()
+    prepareBudget(574)
+    await act(async () => {
+      window.dispatchEvent(new Event('resize'))
+    })
+    handle = screen.getByRole('separator', { name: '调整主列宽' })
+    expect(handle).toHaveAttribute('aria-valuemin', '240')
+    expect(handle).toHaveAttribute('aria-valuemax', '240')
+    expect(handle).toHaveAttribute('aria-valuenow', '240')
+    expect(document.querySelector('[data-primary-column]')).toHaveStyle({ width: '240px' })
+    fireEvent.keyDown(handle, { key: 'Home' })
+    expect(handle).toHaveAttribute('aria-valuenow', '240')
+  })
+
   it('never renders horizontal-scroll corner buttons in the X layout', () => {
     render(
       <SortableColumnCanvas

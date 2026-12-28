@@ -87,8 +87,8 @@ export function TimelineTopBar<TitleValue extends string = string>({
         }}
       >
         <h1 className="sr-only">{title}</h1>
-        <div className="relative flex min-h-16 items-center justify-between px-3">
-          <div className="flex min-w-0 items-center">
+        <div className="relative flex min-h-[68px] items-center justify-between gap-3 px-4">
+          <div className="flex min-w-0 items-center gap-1">
             {columnControls}
             {!columnControls && runtime.canGoBack ? (
               <Button
@@ -108,12 +108,12 @@ export function TimelineTopBar<TitleValue extends string = string>({
                 <DropdownMenuTrigger asChild>
                   <Button
                     variant="ghost"
-                    className="min-w-0"
+                    className="mist-page-title-button min-w-0 rounded-xl"
                     data-column-control
                     onPointerDown={(event) => event.stopPropagation()}
                   >
-                    <span className="text-foreground truncate text-lg font-semibold">{title}</span>
-                    <ChevronDown data-icon="inline-end" />
+                    <span className="mist-page-title text-foreground truncate">{title}</span>
+                    <ChevronDown data-icon="inline-end" className="opacity-55" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-56">
@@ -142,7 +142,7 @@ export function TimelineTopBar<TitleValue extends string = string>({
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <div className="text-foreground truncate py-1 text-xl font-semibold">{title}</div>
+              <div className="mist-page-title text-foreground truncate px-1 py-1">{title}</div>
             )}
 
             <div className="flex h-full flex-col items-center justify-end gap-1">
@@ -152,7 +152,10 @@ export function TimelineTopBar<TitleValue extends string = string>({
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div
+            data-mist-header-actions
+            className="mist-header-actions flex shrink-0 items-center gap-0.5 empty:hidden"
+          >
             {rightAction}
             {onRefresh ? (
               <Button

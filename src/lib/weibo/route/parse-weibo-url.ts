@@ -121,10 +121,16 @@ export function parseWeiboUrl(input: string): WeiboPageDescriptor {
   const authorId = parts[0]
   const statusId = parts[1]
   if (authorId && statusId && /^\d+$/.test(authorId)) {
+    const rawCommentId = url.searchParams.get('comment_id')?.trim()
+    const rawRootCommentId = url.searchParams.get('root_comment_id')?.trim()
+    const commentId = rawCommentId && /^\d+$/.test(rawCommentId) ? rawCommentId : undefined
+    const rootCommentId =
+      commentId && rawRootCommentId && /^\d+$/.test(rawRootCommentId) ? rawRootCommentId : commentId
     return {
       kind: 'status',
       authorId,
       statusId,
+      ...(commentId ? { commentId, rootCommentId } : {}),
     }
   }
 

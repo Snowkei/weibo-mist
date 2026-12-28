@@ -346,7 +346,21 @@ function normalizeColumnNavigationLocation(value: unknown): ColumnNavigationLoca
   if (value.kind === 'status') {
     const authorId = normalizeString(value.authorId)
     const statusId = normalizeString(value.statusId)
-    return authorId && statusId ? { kind: 'status', authorId, statusId } : null
+    if (!authorId || !statusId) return null
+    const commentId =
+      typeof value.commentId === 'string' && /^\d+$/.test(value.commentId)
+        ? value.commentId
+        : undefined
+    const rootCommentId =
+      commentId && typeof value.rootCommentId === 'string' && /^\d+$/.test(value.rootCommentId)
+        ? value.rootCommentId
+        : commentId
+    return {
+      kind: 'status',
+      authorId,
+      statusId,
+      ...(commentId ? { commentId, rootCommentId } : {}),
+    }
   }
   if (value.kind === 'profile') {
     const profileId = normalizeString(value.profileId)

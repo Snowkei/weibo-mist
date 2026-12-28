@@ -115,3 +115,28 @@ export function reduceNavigationStack(
   if (stack.at(-1) === path) return stack
   return [...stack, path]
 }
+
+/**
+ * 全局入口（右栏热搜、搜索弹窗等）横向切换到另一个详情时的栈变换。
+ *
+ * 这类跳转不是从当前详情逐层下钻，因此不保留中间详情页：
+ * - 保留一级栏目作为返回落点，例如首页 → 热搜 A → 热搜 B，返回直接回首页；
+ * - 无论之前看过多少条微博，只留下「一级栏目 + 本次目标」两层；
+ * - 目标本身就是一级栏目时按一级切换处理。
+ */
+export function applyLateralNavigation(
+  stack: string[],
+  destination: string,
+  currentUserId?: string | null,
+): string[] {
+  const path = normalizeNavigationPath(destination)
+  const page = parseNavigationPath(path)
+  if (page.kind === 'unsupported') return stack
+  if (isPrimaryWeiboPage(page, currentUserId)) return [path]
+
+  const root = stack[0]
+  const base = root && isPrimaryWeiboPage(parseNavigationPath(root), currentUserId) ? root : '/'
+  if (base === path) return [base]
+  if (stack.length === 2 && stack[0] === base && stack[1] === path) return stack
+  return [base, path]
+}

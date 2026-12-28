@@ -4,6 +4,7 @@ import {
   backAuxiliaryColumnReading,
   createAuxiliaryColumnReading,
   followAuxiliaryColumnTarget,
+  openAuxiliaryColumnLateralReading,
   openAuxiliaryColumnReading,
   replaceAuxiliaryColumnSection,
   restoreAuxiliaryColumnReading,
@@ -156,5 +157,88 @@ describe('附加列阅读状态', () => {
 
     expect(fans.page).toEqual({ kind: 'follow', uid: '7', tab: 'fans' })
     expect(fans.canGoBack).toBe(false)
+  })
+
+  it('横向切换热搜只保留最新话题，返回到列自身的基底页', () => {
+    const opened = createAuxiliaryColumnReading({ source: home })
+    const first = followAuxiliaryColumnTarget(opened, '/topic?q=first')
+    const status = followAuxiliaryColumnTarget(first, '/100/200')
+    const second = followAuxiliaryColumnTarget(status, '/topic?q=second', 'lateral')
+
+    expect(second.page).toEqual({ kind: 'topic', topic: 'second' })
+    expect(second.canGoBack).toBe(true)
+    expect(backAuxiliaryColumnReading(second).page).toEqual({
+      kind: 'home',
+      tab: 'following',
+    })
+    expect(backAuxiliaryColumnReading(second).canGoBack).toBe(false)
+  })
+
+  it('横向打开详情会清掉中间话题，但返回仍回到基底页', () => {
+    const opened = createAuxiliaryColumnReading({ source: home })
+    const topic = followAuxiliaryColumnTarget(opened, '/topic?q=first')
+    const nestedStatus = openAuxiliaryColumnReading(topic, {
+      kind: 'status',
+      authorId: '5',
+      statusId: 'mblog-1',
+    })
+    const target = {
+      kind: 'status' as const,
+      authorId: '6',
+      statusId: 'mblog-2',
+    }
+    const next = openAuxiliaryColumnLateralReading(nestedStatus, target)
+
+    expect(next.page).toEqual(target)
+    expect(next.canGoBack).toBe(true)
+    expect(backAuxiliaryColumnReading(next).page).toEqual({ kind: 'home', tab: 'following' })
+    expect(backAuxiliaryColumnReading(next).canGoBack).toBe(false)
+  })
+
+  it('赞与收藏切换后刷新恢复为新基底，不生成返回栈', () => {
+    const source = { kind: 'liked' as const, uid: '7' }
+    const liked = createAuxiliaryColumnReading({ source })
+    const favoritesLocation = { kind: 'favorites' as const, uid: '7' }
+    const favorites = replaceAuxiliaryColumnSection(liked, favoritesLocation)
+
+    expect(favorites.page).toEqual(favoritesLocation)
+    expect(favorites.canGoBack).toBe(false)
+    expect(favorites.persisted).toEqual({
+      current: favoritesLocation,
+      base: favoritesLocation,
+    })
+
+    const restored = restoreAuxiliaryColumnReading({
+      source,
+      persisted: favorites.persisted,
+    })
+    expect(restored.page).toEqual(favoritesLocation)
+    expect(restored.base).toEqual(favoritesLocation)
+    expect(restored.stack).toEqual([])
+    expect(restored.canGoBack).toBe(false)
+    expect(restored.persisted).toEqual(favorites.persisted)
+    expect(backAuxiliaryColumnReading(restored)).toBe(restored)
+  })
+
+  it('同 saved 列表里的详情仍保留返回栈', () => {
+    const source = { kind: 'saved' as const, uid: '7', tab: 'favorites' as const }
+    const favorites = createAuxiliaryColumnReading({ source })
+    const detail = openAuxiliaryColumnReading(favorites, {
+      kind: 'status',
+      authorId: '5',
+      statusId: 'mblog-1',
+    })
+    const restored = restoreAuxiliaryColumnReading({
+      source,
+      persisted: detail.persisted,
+    })
+
+    expect(restored.page).toEqual(detail.page)
+    expect(restored.stack).toEqual([detail.page])
+    expect(restored.canGoBack).toBe(true)
+    expect(backAuxiliaryColumnReading(restored).page).toEqual({
+      kind: 'favorites',
+      uid: '7',
+    })
   })
 })

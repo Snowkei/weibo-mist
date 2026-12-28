@@ -1,8 +1,10 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { type NavigateOptions, useLocation, useNavigate, useNavigationType } from 'react-router'
+import { useLocation, useNavigate, useNavigationType } from 'react-router'
 
+import type { InAppNavigateOptions } from '@/lib/weibo/app/page-runtime'
 import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
 import {
+  applyLateralNavigation,
   createInitialNavigationStack,
   isPrimaryWeiboPage,
   normalizeNavigationPath,
@@ -11,7 +13,7 @@ import {
 import { parseWeiboUrl } from '@/lib/weibo/route/parse-weibo-url'
 
 export interface InAppNavigation {
-  navigate: (to: string, options?: NavigateOptions) => void
+  navigate: (to: string, options?: InAppNavigateOptions) => void
   back: () => void
   canGoBack: boolean
 }
@@ -21,6 +23,8 @@ export interface InAppNavigation {
  *
  * - 一级栏目之间使用 replace，不积累浏览器历史，也不显示返回；
  * - 进入详情页才压入站内栈；
+ * - 右栏热搜、搜索弹窗等全局入口的 `lateral` 跳转只保留「一级栏目 + 目标详情」，
+ *   不会把之前浏览过的热搜/微博串成返回链；
  * - 返回按钮只弹出站内栈并用 replace 回到上一页，绝不调用 navigate(-1)，
  *   因此不会把事件交还给微博宿主路由后落到原版页面。
  */
@@ -37,6 +41,7 @@ export function useInAppNavigation(): InAppNavigation {
   const stackRef = useRef(stack)
   const handledLocationKeyRef = useRef(location.key)
   const pendingBackTargetRef = useRef<string | null>(null)
+  const pendingLateralTargetRef = useRef<string | null>(null)
 
   const commitStack = useCallback((next: string[]) => {
     stackRef.current = next
@@ -50,7 +55,16 @@ export function useInAppNavigation(): InAppNavigation {
     const pendingBackTarget = pendingBackTargetRef.current
     if (pendingBackTarget !== null) {
       pendingBackTargetRef.current = null
+      pendingLateralTargetRef.current = null
       if (normalizeNavigationPath(pendingBackTarget) === currentPath) return
+    }
+
+    const pendingLateralTarget = pendingLateralTargetRef.current
+    pendingLateralTargetRef.current = null
+    if (pendingLateralTarget === currentPath) {
+      const next = applyLateralNavigation(stackRef.current, currentPath, currentUserId)
+      if (next !== stackRef.current) commitStack(next)
+      return
     }
 
     const next = reduceNavigationStack(stackRef.current, currentPath, navigationType, currentUserId)
@@ -58,13 +72,19 @@ export function useInAppNavigation(): InAppNavigation {
   }, [commitStack, currentPath, currentUserId, location.key, navigationType])
 
   const navigate = useCallback(
-    (to: string, options?: NavigateOptions) => {
+    (to: string, options?: InAppNavigateOptions) => {
+      const { lateral = false, ...routerOptions } = options ?? {}
       const destination = normalizeNavigationPath(to)
       const destinationPage = parseWeiboUrl(new URL(destination, 'https://weibo.com').href)
       if (isPrimaryWeiboPage(destinationPage, currentUserId)) {
-        routerNavigate(to, { ...options, replace: true })
+        pendingLateralTargetRef.current = null
+        routerNavigate(to, { ...routerOptions, replace: true })
+      } else if (lateral) {
+        pendingLateralTargetRef.current = destination
+        routerNavigate(to, { ...routerOptions, replace: true })
       } else {
-        routerNavigate(to, options)
+        pendingLateralTargetRef.current = null
+        routerNavigate(to, routerOptions)
       }
     },
     [currentUserId, routerNavigate],

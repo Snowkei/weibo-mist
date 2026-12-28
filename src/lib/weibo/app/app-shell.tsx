@@ -209,21 +209,13 @@ export function AppShell() {
 
   if (!rewriteEnabled) {
     return (
-      <>
-        <RewritePausedCard
-          onResume={() =>
-            void updateSettings({
-              appearance: { rewriteEnabled: true },
-            })
-          }
-        />
-        {composeModal}
-        <ComposeDialog
-          open={composeOpen}
-          initialText={composeDraft}
-          onOpenChange={handleComposeOpenChange}
-        />
-      </>
+      <RewritePausedCard
+        onResume={() =>
+          void updateSettings({
+            appearance: { rewriteEnabled: true },
+          })
+        }
+      />
     )
   }
 
@@ -237,75 +229,75 @@ export function AppShell() {
     <GenImageDialogProvider>
       <AppShellContextProvider value={context}>
         <StatusCardHostProvider host={statusCardHost}>
-          <ShellFrame
-            pageKind={page.kind}
-            viewingProfileUserId={viewingProfileUserId}
-            rewriteEnabled={rewriteEnabled}
-            theme={theme}
-            onRewriteEnabledChange={(enabled: boolean) => {
-              void updateSettings({
-                appearance: { rewriteEnabled: enabled },
-              })
-              if (!enabled) {
-                window.location.reload()
-              }
-            }}
-            onThemeChange={(nextTheme: typeof theme) =>
-              void updateSettings({
-                appearance: { theme: nextTheme },
-              })
-            }
-            onSettingsOpen={() => setSettingsOpen(true)}
-            onComposeOpen={() => {
-              setComposeDraft('')
-              setComposeOpen(true)
-            }}
-            onHomeTabChange={onHomeTabChange}
-            onFollowGroupChange={onFollowGroupChange}
-            onSidebarCollapsedChange={(collapsed) =>
-              void updateSettings({
-                navigation: { sidebarCollapsed: collapsed },
-              })
-            }
-            auxiliaryColumns={auxiliaryColumns}
-            onColumnPickerOpen={() => setColumnPickerOpen(true)}
-            onRemoveAuxiliaryColumn={(columnId) => persistWorkspaceChange(removeColumn(columnId))}
-            onMoveAuxiliaryColumn={(columnId, targetIndex) => moveColumn(columnId, targetIndex)}
-            onWidthAuxiliaryColumn={(columnId, width) => setColumnWidth(columnId, width)}
-            onMainWidthChange={(width) =>
-              updateSettings({
-                navigation: { columnWidth: 'custom', customColumnWidth: width },
-              })
-            }
-            onFocusAuxiliaryColumn={(columnId) => persistWorkspaceChange(focusColumn(columnId))}
-            focusedColumnId={focusedColumnId}
-            canvasScrollLeft={canvasScrollLeft}
-            onCanvasScrollLeftChange={handleCanvasScrollLeftChange}
-            mainRef={mainRef}
-          >
-            <PageRuntimeProvider runtime={pageRuntime}>
-              <Outlet />
-            </PageRuntimeProvider>
-            {composeModal}
-            <ComposeDialog
-              open={composeOpen}
-              initialText={composeDraft}
-              onOpenChange={handleComposeOpenChange}
-            />
-            <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
-            <Suspense fallback={null}>
-              <GenImageDialog />
-            </Suspense>
-            <AuthRequiredDialog
-              open={authDialogOpen}
-              onLogin={async () => {
-                await updateSettings({
-                  appearance: { rewriteEnabled: false },
+          <PageRuntimeProvider runtime={pageRuntime}>
+            <ShellFrame
+              pageKind={page.kind}
+              viewingProfileUserId={viewingProfileUserId}
+              rewriteEnabled={rewriteEnabled}
+              theme={theme}
+              onRewriteEnabledChange={(enabled: boolean) => {
+                void updateSettings({
+                  appearance: { rewriteEnabled: enabled },
                 })
-                window.location.assign('https://weibo.com/newlogin')
+                if (!enabled) {
+                  window.location.reload()
+                }
               }}
-            />
-          </ShellFrame>
+              onThemeChange={(nextTheme: typeof theme) =>
+                void updateSettings({
+                  appearance: { theme: nextTheme },
+                })
+              }
+              onSettingsOpen={() => setSettingsOpen(true)}
+              onComposeOpen={() => {
+                setComposeDraft('')
+                setComposeOpen(true)
+              }}
+              onHomeTabChange={onHomeTabChange}
+              onFollowGroupChange={onFollowGroupChange}
+              onSidebarCollapsedChange={(collapsed) =>
+                void updateSettings({
+                  navigation: { sidebarCollapsed: collapsed },
+                })
+              }
+              auxiliaryColumns={auxiliaryColumns}
+              onColumnPickerOpen={() => setColumnPickerOpen(true)}
+              onRemoveAuxiliaryColumn={(columnId) => persistWorkspaceChange(removeColumn(columnId))}
+              onMoveAuxiliaryColumn={(columnId, targetIndex) => moveColumn(columnId, targetIndex)}
+              onWidthAuxiliaryColumn={(columnId, width) => setColumnWidth(columnId, width)}
+              onMainWidthChange={(width) =>
+                updateSettings({
+                  navigation: { columnWidth: 'custom', customColumnWidth: width },
+                })
+              }
+              onFocusAuxiliaryColumn={(columnId) => persistWorkspaceChange(focusColumn(columnId))}
+              focusedColumnId={focusedColumnId}
+              canvasScrollLeft={canvasScrollLeft}
+              onCanvasScrollLeftChange={handleCanvasScrollLeftChange}
+              mainRef={mainRef}
+            >
+              <Outlet />
+              {composeModal}
+              <ComposeDialog
+                open={composeOpen}
+                initialText={composeDraft}
+                onOpenChange={handleComposeOpenChange}
+              />
+              <SettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} />
+              <Suspense fallback={null}>
+                <GenImageDialog />
+              </Suspense>
+              <AuthRequiredDialog
+                open={authDialogOpen}
+                onLogin={async () => {
+                  await updateSettings({
+                    appearance: { rewriteEnabled: false },
+                  })
+                  window.location.assign('https://weibo.com/newlogin')
+                }}
+              />
+            </ShellFrame>
+          </PageRuntimeProvider>
           <ColumnPickerDialog
             open={columnPickerOpen}
             onOpenChange={setColumnPickerOpen}

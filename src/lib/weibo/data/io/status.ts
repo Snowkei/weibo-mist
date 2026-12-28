@@ -35,6 +35,10 @@ function adaptEmoticonConfigResponse(payload: WeiboEmoticonPayload): WeiboEmotic
 }
 import { wbGet } from '@/lib/weibo/services/client'
 import { WEIBO_ENDPOINTS } from '@/lib/weibo/services/endpoints'
+import {
+  resolveCommentThread,
+  type CommentThreadMatch,
+} from '@/lib/weibo/utils/comment-thread-target'
 import { toCommentItem, toFeedItem } from '@/lib/weibo/utils/transform'
 
 interface StatusCommentsPayload {
@@ -137,6 +141,22 @@ export async function loadStatusComments(
   })
 
   return adaptStatusCommentsResponse(payload as Parameters<typeof adaptStatusCommentsResponse>[0])
+}
+
+/** 从评论通知深链定位原评论/楼中楼回复；仅执行只读评论查询。 */
+export async function locateStatusCommentThread(
+  statusId: string,
+  uid: string,
+  commentId: string,
+  rootCommentId?: string,
+): Promise<CommentThreadMatch | null> {
+  return resolveCommentThread(
+    { commentId, rootCommentId },
+    {
+      loadTopPage: (filter, cursor) => loadStatusComments(statusId, uid, cursor, filter),
+      loadReplies: (rootId, cursor) => loadNestedComments(rootId, uid, cursor),
+    },
+  )
 }
 
 export interface FeedCommentsResult {

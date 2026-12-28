@@ -23,15 +23,13 @@ import { buildMediaCollectionItems, MediaCollection } from '@/lib/weibo/componen
 import { StatusText } from '@/lib/weibo/components/status-text'
 import { UserHoverCard } from '@/lib/weibo/components/user-hover-card'
 import { CreatedAtBadge, UserAvatar } from '@/lib/weibo/components/user-presenter'
-import { cancelCommentLike, deleteWeiboComment, setCommentLike } from '@/lib/weibo/data/weibo-data'
+import { deleteWeiboComment } from '@/lib/weibo/data/weibo-data'
 import { useFontSettings } from '@/lib/weibo/hooks/use-font-settings'
 import { composeTargetFromComment } from '@/lib/weibo/models/compose'
 import type { CommentItem } from '@/lib/weibo/models/status'
 import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
-import {
-  optimisticallyToggleCommentLike,
-  restoreStatusCacheMutation,
-} from '@/lib/weibo/queries/status-cache'
+import { toggleCommentLike } from '@/lib/weibo/queries/status-cache-mutations'
+import { findCommentById } from '@/lib/weibo/utils/comment-thread-target'
 
 const HIT_TARGET =
   'relative after:absolute after:top-1/2 after:left-1/2 after:size-10 after:-translate-x-1/2 after:-translate-y-1/2'
@@ -44,12 +42,15 @@ export const CommentCard = memo(function CommentCard({
   rootStatusId,
   authorUid,
   depth = 0,
+  focusCommentId,
 }: {
   item: CommentItem
   rootStatusId: string
   authorUid?: string
   /** Nesting depth for thread chrome (0 = root comment in list). */
   depth?: number
+  /** 从通知深链定位的评论/回复；自动展开其祖先并高亮目标。 */
+  focusCommentId?: string
 }) {
   const [showInlineReply, setShowInlineReply] = useState(false)
   const [showNestedCommentsDialog, setShowNestedCommentsDialog] = useState(false)
@@ -92,17 +93,9 @@ export const CommentCard = memo(function CommentCard({
     Boolean(item.moreInfoText) && Boolean(authorUid) && authorUid !== undefined && authorUid !== ''
 
   const likeMutation = useMutation({
-    mutationFn: async (target: CommentItem) => {
-      if (target.liked) {
-        await cancelCommentLike(target.id)
-      } else {
-        await setCommentLike(target.id)
-      }
-    },
-    onMutate: (target: CommentItem) => optimisticallyToggleCommentLike(queryClient, target),
-    onError: (_error, _target, context) => {
-      restoreStatusCacheMutation(queryClient, context)
-      toast.error(_error instanceof Error ? _error.message : '操作失败')
+    mutationFn: (target: CommentItem) => toggleCommentLike(queryClient, target),
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : '操作失败')
     },
   })
 
@@ -122,6 +115,12 @@ export const CommentCard = memo(function CommentCard({
 
   const liked = item.liked === true
   const nestedPreview = Array.isArray(item.comments) ? item.comments : []
+  const isFocused = focusCommentId === item.id
+  const hasFocusedDescendant =
+    Boolean(focusCommentId) &&
+    focusCommentId !== item.id &&
+    findCommentById(nestedPreview, focusCommentId ?? '') !== null
+  const showChildren = showNestedReplies || hasFocusedDescendant
   const avatarSize = depth > 0 ? 'size-7' : 'size-8'
 
   const handleUserLinkClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -137,6 +136,9 @@ export const CommentCard = memo(function CommentCard({
 
   return (
     <div
+      data-mist-comment-id={item.id}
+      data-comment-focus={isFocused ? 'true' : undefined}
+      tabIndex={isFocused ? -1 : undefined}
       className={cn(
         'flex',
         commentDensity === 'compact' && 'gap-2',
@@ -144,6 +146,7 @@ export const CommentCard = memo(function CommentCard({
         commentDensity === 'relaxed' && 'gap-4',
         depth > 0 && 'relative pl-3',
         depth > 0 && commentCardShowThreadLine && 'border-l border-border/60',
+        isFocused && 'mist-comment-focus',
       )}
     >
       {commentCardShowAvatar ? (
@@ -273,7 +276,7 @@ export const CommentCard = memo(function CommentCard({
           </div>
         ) : null}
 
-        {nestedPreview.length > 0 && !showNestedReplies ? (
+        {nestedPreview.length > 0 && !showChildren ? (
           <Button
             variant="link"
             size="xs"
@@ -284,7 +287,7 @@ export const CommentCard = memo(function CommentCard({
           </Button>
         ) : null}
 
-        {nestedPreview.length > 0 && showNestedReplies ? (
+        {nestedPreview.length > 0 && showChildren ? (
           <div className="mt-2 flex flex-col gap-2">
             {nestedPreview.map((child) => (
               <CommentCard
@@ -293,6 +296,7 @@ export const CommentCard = memo(function CommentCard({
                 rootStatusId={rootStatusId}
                 authorUid={authorUid}
                 depth={depth + 1}
+                focusCommentId={focusCommentId}
               />
             ))}
           </div>

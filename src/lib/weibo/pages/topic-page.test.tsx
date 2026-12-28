@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -38,6 +38,31 @@ function renderTopicPage() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+}
+
+type TopicSource = { topic: string; channelType?: string } | undefined
+
+function renderSourcedTopicPage(source: TopicSource) {
+  const queryClient = new QueryClient({
+    defaultOptions: {
+      queries: { retry: false },
+    },
+  })
+  const tree = (nextSource: TopicSource) => (
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={['/topic?q=%E6%B5%8B%E8%AF%95%E8%AF%9D%E9%A2%98']}>
+        <Routes>
+          <Route path="*" element={<AppShell />}>
+            <Route path="topic" element={<TopicPage source={nextSource} />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>
+  )
+  const rendered = render(tree(source))
+  return {
+    rerenderSource: (nextSource: TopicSource) => rendered.rerender(tree(nextSource)),
+  }
 }
 
 function topicRecoveryError(kind: 'captcha' | 'unavailable') {
@@ -116,5 +141,38 @@ describe('TopicPage', () => {
     expect(await screen.findByText('页面加载失败')).toBeInTheDocument()
     expect(screen.getByText('话题内容加载失败，请稍后重试。')).toBeInTheDocument()
     expect(screen.queryByText('mweibo-fetch-no-response')).not.toBeInTheDocument()
+  })
+
+  it('resets the channel when the topic or requested channel changes', async () => {
+    vi.mocked(loadTopicSearch).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+      channels: [
+        { id: '1', name: '全部' },
+        { id: '2', name: '文娱' },
+      ],
+    })
+
+    const { rerenderSource } = renderSourcedTopicPage({ topic: '话题A', channelType: '2' })
+    await waitFor(() => expect(loadTopicSearch).toHaveBeenCalledWith('话题A', 1, '2'))
+
+    rerenderSource({ topic: '话题B' })
+    await waitFor(() => expect(loadTopicSearch).toHaveBeenCalledWith('话题B', 1, '1'))
+    expect(loadTopicSearch).not.toHaveBeenCalledWith('话题B', 1, '2')
+
+    rerenderSource({ topic: '话题B', channelType: '2' })
+    await waitFor(() => expect(loadTopicSearch).toHaveBeenCalledWith('话题B', 1, '2'))
+  })
+
+  it('falls back to a channel returned by the current topic when the selected channel is missing', async () => {
+    vi.mocked(loadTopicSearch).mockResolvedValue({
+      items: [],
+      nextCursor: null,
+      channels: [{ id: '1', name: '全部' }],
+    })
+
+    renderSourcedTopicPage({ topic: '话题A', channelType: '2' })
+    await waitFor(() => expect(loadTopicSearch).toHaveBeenCalledWith('话题A', 1, '2'))
+    await waitFor(() => expect(loadTopicSearch).toHaveBeenCalledWith('话题A', 1, '1'))
   })
 })

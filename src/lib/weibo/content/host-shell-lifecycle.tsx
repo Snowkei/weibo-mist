@@ -5,7 +5,7 @@ import type { HomeTab } from '@/lib/app-settings'
 import { bindAppSettingsStorageSync, getAppSettingsStore } from '@/lib/app-settings-store'
 import { AppRoot } from '@/lib/weibo/app/app-root'
 import { waitForWeiboHostRegions } from '@/lib/weibo/content/host-selectors'
-import { markWeiboPageReady } from '@/lib/weibo/content/page-takeover'
+import { markWeiboPageReady, WEIBO_SHADOW_HOST_ATTR } from '@/lib/weibo/content/page-takeover'
 import { bindShellState } from '@/lib/weibo/content/shell-state'
 import { loadFollowGroups } from '@/lib/weibo/data/weibo-data'
 import { homeTimelinePathFromTab } from '@/lib/weibo/route/home-timeline-path'
@@ -14,6 +14,7 @@ import { bindWorkspaceStorageSync, getWorkspaceStore } from '@/lib/weibo/workspa
 interface MountedWeiboUi {
   root: Root
   cleanup: () => void
+  host: HTMLElement
 }
 
 export function injectSonnerStyles(shadow: ShadowRoot, styles: string) {
@@ -91,6 +92,7 @@ export async function mountWeiboHostShell({
     anchor: 'body',
     append: 'first',
     onMount(container, shadow) {
+      shadow.host.setAttribute(WEIBO_SHADOW_HOST_ATTR, '')
       injectSonnerStyles(shadow, sonnerStyles)
       setUiPortalContainer(container)
       const cleanupShellState = bindShellState({
@@ -102,6 +104,7 @@ export async function mountWeiboHostShell({
       const root = createRoot(container)
       root.render(<AppRoot />)
       return {
+        host: shadow.host as HTMLElement,
         cleanup() {
           cleanupStorageSync()
           cleanupWorkspaceStorageSync()
@@ -114,6 +117,7 @@ export async function mountWeiboHostShell({
       setUiPortalContainer(null)
       mounted?.cleanup()
       mounted?.root.unmount()
+      mounted?.host.removeAttribute(WEIBO_SHADOW_HOST_ATTR)
     },
   })
 

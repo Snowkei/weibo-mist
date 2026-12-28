@@ -14,9 +14,13 @@ import {
 } from 'react'
 
 import { Button } from '@/components/ui/button'
-import { clampColumnWidth, CUSTOM_COLUMN_WIDTH_MIN } from '@/lib/app-settings'
+import { clampColumnWidth, columnWidthBounds } from '@/lib/app-settings'
 import { useAppShellContext } from '@/lib/weibo/app/app-shell-context'
-import { PageRuntimeProvider, type PageRuntime } from '@/lib/weibo/app/page-runtime'
+import {
+  PageRuntimeProvider,
+  type OpenStatusOptions,
+  type PageRuntime,
+} from '@/lib/weibo/app/page-runtime'
 import { HotSearchCard, HOT_SEARCH_TYPES } from '@/lib/weibo/components/hotsearch-list'
 import { SearchCard } from '@/lib/weibo/components/search-card'
 import { StatusCardHostProvider, type StatusCardHost } from '@/lib/weibo/components/status-card'
@@ -38,6 +42,7 @@ import type { ColumnNavigationLocation } from '@/lib/weibo/route/page-descriptor
 import {
   backAuxiliaryColumnReading,
   followAuxiliaryColumnTarget,
+  openAuxiliaryColumnLateralReading,
   openAuxiliaryColumnReading,
   replaceAuxiliaryColumnSection,
   restoreAuxiliaryColumnReading,
@@ -57,6 +62,14 @@ import {
 } from '@/lib/weibo/workspace/workspace-store'
 
 type ColumnLocation = ColumnNavigationLocation
+
+function auxiliaryColumnReadingKey(
+  source: AuxiliaryColumn['source'],
+  current: ColumnLocation | null | undefined,
+  base: ColumnLocation | null | undefined,
+): string {
+  return JSON.stringify([source, current ?? null, base ?? null])
+}
 
 function ColumnLocationPage({
   location,
@@ -97,6 +110,7 @@ function ColumnLocationPage({
     case 'profile':
       return (
         <ProfileColumnPage
+          key={`${location.profileSource}:${location.profileId}`}
           source={{
             profileId: location.profileId,
             profileSource: location.profileSource,
@@ -152,24 +166,37 @@ export function AuxiliaryColumnView({
   const setHotSearchType = useWorkspace((state) => state.setHotSearchType)
   const [searchQuery, setSearchQuery] = useState(column.searchQuery ?? '')
   const [searchActiveQuery, setSearchActiveQuery] = useState(column.searchActiveQuery ?? '')
-  const readingKey = JSON.stringify([column.source, column.lastLocation, column.lastBaseLocation])
+  const readingKey = auxiliaryColumnReadingKey(
+    column.source,
+    column.lastLocation,
+    column.lastBaseLocation,
+  )
   const [readingSession, setReadingSession] = useState(() => ({
     key: readingKey,
+    pendingKeys: [] as string[],
     reading: restoreAuxiliaryColumnReading({
       source: column.source,
       persisted: { current: column.lastLocation ?? null, base: column.lastBaseLocation ?? null },
     }),
   }))
-  const reading =
-    readingSession.key === readingKey
-      ? readingSession.reading
-      : restoreAuxiliaryColumnReading({
-          source: column.source,
-          persisted: {
-            current: column.lastLocation ?? null,
-            base: column.lastBaseLocation ?? null,
-          },
-        })
+  const isOwnPersistedEcho =
+    readingSession.key === readingKey || readingSession.pendingKeys.includes(readingKey)
+  if (readingSession.key !== readingKey && readingSession.pendingKeys.includes(readingKey)) {
+    setReadingSession({
+      ...readingSession,
+      key: readingKey,
+      pendingKeys: readingSession.pendingKeys.filter((key) => key !== readingKey),
+    })
+  }
+  const reading = isOwnPersistedEcho
+    ? readingSession.reading
+    : restoreAuxiliaryColumnReading({
+        source: column.source,
+        persisted: {
+          current: column.lastLocation ?? null,
+          base: column.lastBaseLocation ?? null,
+        },
+      })
   const locationStack = reading.stack
   const page = reading.page
   const hotSearchType = column.source.kind === 'hot-search' ? (column.source.type ?? 'hot') : 'hot'
@@ -186,7 +213,21 @@ export function AuxiliaryColumnView({
       if (next === current) return
       const pushed = next.stack.length > current.stack.length
       if (pushed) rememberScroll(current.stack.length)
-      setReadingSession({ key: readingKey, reading: next })
+      const nextPersistedKey = auxiliaryColumnReadingKey(
+        column.source,
+        next.persisted.current,
+        next.persisted.base,
+      )
+      setReadingSession((session) => ({
+        key: readingKey,
+        pendingKeys:
+          nextPersistedKey === readingKey
+            ? []
+            : session.pendingKeys.includes(nextPersistedKey)
+              ? session.pendingKeys
+              : [...session.pendingKeys, nextPersistedKey],
+        reading: next,
+      }))
       void setColumnLastLocation(column.id, next.persisted.current, next.persisted.base).catch(
         () => {},
       )
@@ -194,19 +235,32 @@ export function AuxiliaryColumnView({
         if (scrollRootRef.current) scrollRootRef.current.scrollTop = 0
       })
     },
-    [column.id, readingKey, rememberScroll, setColumnLastLocation],
+    [column.id, column.source, readingKey, rememberScroll, setColumnLastLocation],
   )
   const openStatus = useCallback(
-    (item: StatusDetailNavigationItem) => {
+    (item: StatusDetailNavigationItem, options?: OpenStatusOptions) => {
       const statusId = item.mblogId ?? item.id
       if (!item.author.id || !statusId) return
+      const commentId = options?.commentId?.trim()
+      const validCommentId = commentId && /^\d+$/.test(commentId) ? commentId : undefined
+      const rootCommentId = options?.rootCommentId?.trim()
+      const location: ColumnLocation = {
+        kind: 'status',
+        authorId: item.author.id,
+        statusId,
+        ...(validCommentId
+          ? {
+              commentId: validCommentId,
+              rootCommentId:
+                rootCommentId && /^\d+$/.test(rootCommentId) ? rootCommentId : validCommentId,
+            }
+          : {}),
+      }
       commitReading(
         reading,
-        openAuxiliaryColumnReading(reading, {
-          kind: 'status',
-          authorId: item.author.id,
-          statusId,
-        }),
+        options?.lateral
+          ? openAuxiliaryColumnLateralReading(reading, location)
+          : openAuxiliaryColumnReading(reading, location),
       )
     },
     [commitReading, reading],
@@ -229,10 +283,8 @@ export function AuxiliaryColumnView({
       canGoBack: reading.canGoBack,
       scrollRootRef,
       navigate: (to, options) => {
-        commitReading(
-          reading,
-          followAuxiliaryColumnTarget(reading, to, options?.replace ? 'replace' : 'push'),
-        )
+        const mode = options?.lateral ? 'lateral' : options?.replace ? 'replace' : 'push'
+        commitReading(reading, followAuxiliaryColumnTarget(reading, to, mode))
       },
       openStatus,
       back,
@@ -262,6 +314,8 @@ export function AuxiliaryColumnView({
       return
     const href = anchor.getAttribute('href')
     if (!href) return
+    // 带有自身跳转语义的链接（如横向切换的热搜）交给 Link 的 onClick 处理。
+    if (anchor.dataset.mistNav === 'lateral') return
     const url = new URL(href, window.location.origin)
     if (url.origin !== window.location.origin) return
     event.preventDefault()
@@ -276,6 +330,7 @@ export function AuxiliaryColumnView({
   const resizePreviousWidthRef = useRef(columnWidth)
   const resizeRequestIdRef = useRef(0)
   const columnWidthMaximum = maxWidth
+  const widthBounds = columnWidthBounds(maxWidth)
   const fittedColumnWidth = clampColumnWidth(columnWidth, columnWidthMaximum)
 
   useEffect(() => {
@@ -333,7 +388,7 @@ export function AuxiliaryColumnView({
     const previousWidth = fittedColumnWidth
     const nextWidth =
       event.key === 'Home'
-        ? clampColumnWidth(CUSTOM_COLUMN_WIDTH_MIN, maxWidth)
+        ? widthBounds.min
         : clampColumnWidth(previousWidth + (event.key === 'ArrowRight' ? 10 : -10), maxWidth)
     columnWidthRef.current = nextWidth
     setColumnWidth(nextWidth)
@@ -414,12 +469,8 @@ export function AuxiliaryColumnView({
         role="separator"
         aria-orientation="vertical"
         aria-label={`调整${columnSourceTitle(column.source)}列宽`}
-        aria-valuemin={CUSTOM_COLUMN_WIDTH_MIN}
-        aria-valuemax={
-          columnWidthMaximum === undefined
-            ? undefined
-            : Math.max(CUSTOM_COLUMN_WIDTH_MIN, Math.floor(columnWidthMaximum))
-        }
+        aria-valuemin={widthBounds.min}
+        aria-valuemax={widthBounds.max}
         aria-valuenow={fittedColumnWidth}
         data-column-control
         className="focus-visible:ring-ring hover:after:bg-primary/20 focus-visible:after:bg-primary/20 absolute top-0 right-0 z-10 h-full w-2 cursor-col-resize touch-none border-0 bg-transparent p-0 outline-none after:absolute after:inset-y-0 after:right-[3px] after:w-px after:transition-colors after:duration-150 after:content-[''] focus-visible:ring-2 focus-visible:ring-inset"

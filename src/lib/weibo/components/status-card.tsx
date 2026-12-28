@@ -12,9 +12,9 @@ import {
   useState,
   type CSSProperties,
   type ReactNode,
-  type KeyboardEvent,
   type MouseEvent,
 } from 'react'
+import { Link } from 'react-router'
 import { toast } from 'sonner'
 
 import { Badge } from '@/components/ui/badge'
@@ -37,13 +37,7 @@ import { useGenImageDialog } from '@/lib/weibo/components/gen-image-dialog-conte
 import { RatingSummaryBadge } from '@/lib/weibo/components/rating-panel'
 import { StatusLikersDialog } from '@/lib/weibo/components/status-likers-dialog'
 import { useFeedCardMediaDownload } from '@/lib/weibo/components/use-feed-card-media-download'
-import {
-  cancelStatusLike,
-  createFavorite,
-  deleteWeiboStatus,
-  destroyFavorite,
-  setStatusLike,
-} from '@/lib/weibo/data/weibo-data'
+import { deleteWeiboStatus } from '@/lib/weibo/data/weibo-data'
 import { browsingHistoryStore } from '@/lib/weibo/hooks/use-browsing-history'
 import { useFeedLongText } from '@/lib/weibo/hooks/use-feed-long-text'
 import { useHasEnteredViewport } from '@/lib/weibo/hooks/use-has-entered-viewport'
@@ -52,13 +46,10 @@ import type { FeedItem } from '@/lib/weibo/models/feed'
 import type { StatusCardRole, StatusFeedSurface } from '@/lib/weibo/models/status-presentation'
 import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
 import {
-  optimisticallyRemoveStatusFromFavorites,
-  optimisticallyToggleStatusFavorite,
-  optimisticallyToggleStatusLike,
-  refreshStatusFavoriteLists,
-  refreshStatusLikeLists,
-  restoreStatusCacheMutation,
-} from '@/lib/weibo/queries/status-cache'
+  toggleStatusFavorite,
+  toggleStatusLike,
+  unfavoriteStatus,
+} from '@/lib/weibo/queries/status-cache-mutations'
 import { formatWeiboCount } from '@/lib/weibo/utils/format-weibo-count'
 
 import { FeedActions } from './feed-card/feed-card-actions'
@@ -75,8 +66,13 @@ import { MediaRegion } from './media-region/media-region'
 
 type ComposeStatusMode = 'comment' | 'repost'
 
+export interface StatusCardOpenOptions {
+  /** 从搜索等全局入口打开：保留当前一级栏目作为返回落点，不累积中间详情。 */
+  lateral?: boolean
+}
+
 export interface StatusCardHost {
-  openStatus: (status: FeedItem) => void
+  openStatus: (status: FeedItem, options?: StatusCardOpenOptions) => void
   composeStatus: (status: FeedItem, mode: ComposeStatusMode) => void
 }
 
@@ -202,20 +198,9 @@ function StatusCardRoot({
   )
 
   const likeMutation = useMutation({
-    mutationFn: async (target: FeedItem) => {
-      if (target.liked) {
-        await cancelStatusLike(target.id)
-      } else {
-        await setStatusLike(target.id)
-      }
-    },
-    onMutate: (target: FeedItem) => optimisticallyToggleStatusLike(queryClient, target),
-    onSuccess: () => {
-      refreshStatusLikeLists(queryClient)
-    },
-    onError: (_error, _target, context) => {
-      restoreStatusCacheMutation(queryClient, context)
-      toast.error(_error instanceof Error ? _error.message : '操作失败')
+    mutationFn: (target: FeedItem) => toggleStatusLike(queryClient, target),
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : '操作失败')
     },
   })
 
@@ -236,33 +221,27 @@ function StatusCardRoot({
   })
 
   const favoriteMutation = useMutation({
-    mutationFn: async (target: FeedItem) => {
-      if (target.favorited) {
-        await destroyFavorite(target.id)
-      } else {
-        await createFavorite(target.id)
+    mutationFn: (target: FeedItem) => toggleStatusFavorite(queryClient, target),
+    onSuccess: (result) => {
+      if (!result.changed) {
+        return
       }
+      toast.success(result.active ? '收藏成功' : '取消收藏成功')
     },
-    onMutate: (target: FeedItem) => optimisticallyToggleStatusFavorite(queryClient, target),
-    onSuccess: (_data, target) => {
-      refreshStatusFavoriteLists(queryClient)
-      toast.success(target.favorited ? '取消收藏成功' : '收藏成功')
-    },
-    onError: (_error, target, context) => {
-      restoreStatusCacheMutation(queryClient, context)
-      toast.error(_error instanceof Error ? _error.message : '操作失败')
+    onError: (error) => {
+      toast.error(error instanceof Error ? error.message : '操作失败')
     },
   })
 
   const unfavoriteMutation = useMutation({
-    mutationFn: (targetId: string) => destroyFavorite(targetId),
-    onMutate: (targetId: string) => optimisticallyRemoveStatusFromFavorites(queryClient, targetId),
-    onSuccess: () => {
-      refreshStatusFavoriteLists(queryClient)
+    mutationFn: (targetId: string) => unfavoriteStatus(queryClient, targetId),
+    onSuccess: (result) => {
+      if (!result.changed) {
+        return
+      }
       toast.success('取消收藏成功')
     },
-    onError: (error, _targetId, context) => {
-      restoreStatusCacheMutation(queryClient, context)
+    onError: (error) => {
       toast.error(error instanceof Error ? error.message : '取消收藏失败')
     },
   })
@@ -292,7 +271,11 @@ function StatusCardRoot({
       like: (target) => likeMutation.mutate(target),
       likePendingId,
       favorite: async (target) => {
-        await favoriteMutation.mutateAsync(target)
+        try {
+          await favoriteMutation.mutateAsync(target)
+        } catch {
+          // 回滚与错误提示已由 mutation onError 处理，避免调用方出现未处理的拒绝。
+        }
       },
       favoritePendingId:
         favoriteMutation.isPending && favoriteMutation.variables
@@ -304,7 +287,11 @@ function StatusCardRoot({
       deletePendingId:
         deleteMutation.isPending && deleteMutation.variables ? deleteMutation.variables.id : null,
       unfavorite: async (targetId) => {
-        await unfavoriteMutation.mutateAsync(targetId)
+        try {
+          await unfavoriteMutation.mutateAsync(targetId)
+        } catch {
+          // 回滚与错误提示已由 mutation onError 处理。
+        }
       },
       unfavoritePending: unfavoriteMutation.isPending,
     }),
@@ -437,13 +424,6 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
   const detailPath = getStatusDetailPath(resolvedItem)
   const canNavigate =
     feedInteractionMode === 'x' && ROLE_POLICY[role].canNavigate(surface) && detailPath !== null
-  const navigationProps = canNavigate
-    ? ({
-        role: 'link',
-        tabIndex: 0,
-        'aria-label': `查看 ${resolvedItem.author.name || '微博'} 的微博详情`,
-      } as const)
-    : {}
 
   const handleCardClick = (event: MouseEvent<HTMLElement>) => {
     event.stopPropagation()
@@ -509,23 +489,6 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
     }
 
     openStatusDetailInNewTab(detailPath)
-  }
-
-  const handleCardKeyDown = (event: KeyboardEvent<HTMLElement>) => {
-    if (!canNavigate) {
-      return
-    }
-
-    if (event.target !== event.currentTarget) {
-      return
-    }
-
-    if (event.key !== 'Enter' && event.key !== ' ') {
-      return
-    }
-
-    event.preventDefault()
-    host.openStatus(resolvedItem)
   }
 
   const handleCommentExpand = useCallback(() => {
@@ -646,8 +609,7 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
           effectiveDensity === 'compact' && 'gap-3 py-3',
           effectiveDensity === 'standard' && 'gap-4 py-4',
           effectiveDensity === 'relaxed' && 'gap-5 py-5',
-          canNavigate &&
-            'cursor-pointer focus-visible:ring-ring/50 focus-visible:ring-3 focus-visible:outline-none',
+          canNavigate && 'cursor-pointer',
         )}
         data-testid="status-card-body"
         data-status-card-role={role}
@@ -662,9 +624,16 @@ function StatusCardView({ status, role }: { status: FeedItem; role: StatusCardRo
         onMouseUp={handleCardMouseUp}
         onClick={handleCardClick}
         onAuxClick={handleCardAuxClick}
-        onKeyDown={handleCardKeyDown}
-        {...navigationProps}
       >
+        {canNavigate && detailPath !== null ? (
+          <Link
+            to={detailPath}
+            onClick={(event) => event.stopPropagation()}
+            className="focus:bg-background focus:text-foreground focus:ring-ring/50 sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-10 focus:rounded-full focus:px-3 focus:py-1.5 focus:text-xs focus:font-medium focus:shadow-sm focus:ring-3 focus:outline-none"
+          >
+            查看微博详情
+          </Link>
+        ) : null}
         {showTitleBadge && resolvedItem.title ? (
           <div className="px-4">
             <Badge variant="secondary">{resolvedItem.title.text}</Badge>

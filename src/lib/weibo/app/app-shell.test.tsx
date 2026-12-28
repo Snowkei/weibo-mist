@@ -1,13 +1,14 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { APP_SETTINGS_STORAGE_KEY } from '@/lib/app-settings'
 import { getAppSettingsStore, resetAppSettingsStoreForTest } from '@/lib/app-settings-store'
 import { AppShell } from '@/lib/weibo/app/app-shell'
 import { resolveColumnWidthPx } from '@/lib/weibo/app/column-width'
+import { usePageRuntime } from '@/lib/weibo/app/page-runtime'
 import {
   loadFollowGroups,
   loadGroupTimeline,
@@ -78,10 +79,54 @@ vi.mock('@/lib/weibo/data/weibo-io', async () => {
     })),
     loadStatusDetail: vi.fn(),
     loadStatusComments: vi.fn(),
+    loadHotSearchByType: vi.fn(async (type: string) => ({
+      items: [
+        {
+          type,
+          word: '热搜甲',
+          num: 100,
+          realpos: 1,
+          labelName: '',
+          icon: null,
+          iconDesc: '',
+          iconDescColor: '',
+          topicFlag: 1,
+        },
+        {
+          type,
+          word: '热搜乙',
+          num: 90,
+          realpos: 2,
+          labelName: '',
+          icon: null,
+          iconDesc: '',
+          iconDescColor: '',
+          topicFlag: 1,
+        },
+      ],
+    })),
+    loadFollowedSuperTopics: vi.fn(async () => ({
+      name: '我关注的超话',
+      items: [],
+      totalNumber: 0,
+    })),
   }
 })
 
 let activeQueryClient: QueryClient | undefined
+
+function TopicRouteStub() {
+  const runtime = usePageRuntime()
+  const location = useLocation()
+  return (
+    <div>
+      <span data-testid="topic-search">{new URLSearchParams(location.search).get('q')}</span>
+      <button type="button" aria-label="返回上一页" onClick={runtime.back}>
+        返回
+      </button>
+    </div>
+  )
+}
 
 function renderWeiboShell(initialEntries: string[]) {
   const queryClient = new QueryClient({
@@ -100,6 +145,7 @@ function renderWeiboShell(initialEntries: string[]) {
               <Route path=":authorId/:statusId" element={<StatusDetailPage />} />
               <Route path="u/:uid" element={<ProfilePage />} />
               <Route path="n/:uname" element={<ProfilePage />} />
+              <Route path="topic" element={<TopicRouteStub />} />
             </Route>
           </Routes>
         </MemoryRouter>
@@ -304,6 +350,26 @@ describe('AppShell', () => {
     fireEvent.click(screen.getAllByRole('button', { name: /^回复微博，/ })[0]!)
     await waitFor(() => {
       expect(screen.getByRole('dialog', { name: '回复微博' })).toBeInTheDocument()
+    })
+  })
+
+  it('returns to the home timeline instead of the previous rail hot search', async () => {
+    renderWeiboShell(['/'])
+
+    fireEvent.click(await screen.findByRole('link', { name: /热搜甲/ }))
+    await waitFor(() => {
+      expect(screen.getByTestId('topic-search')).toHaveTextContent('热搜甲')
+    })
+
+    fireEvent.click(await screen.findByRole('link', { name: /热搜乙/ }))
+    await waitFor(() => {
+      expect(screen.getByTestId('topic-search')).toHaveTextContent('热搜乙')
+    })
+
+    fireEvent.click(screen.getByRole('button', { name: '返回上一页' }))
+    await waitFor(() => {
+      expect(screen.queryByTestId('topic-search')).not.toBeInTheDocument()
+      expect(screen.getByRole('tab', { name: '正在关注' })).toBeInTheDocument()
     })
   })
 })

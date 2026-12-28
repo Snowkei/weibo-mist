@@ -94,7 +94,22 @@ export function TopicPage({
   const isEnabled =
     rewriteEnabled && (source !== undefined || page.kind === 'topic') && topic !== ''
 
-  const [selectedChannelId, setSelectedChannelId] = useState<string>(source?.channelType ?? '1')
+  const requestedChannelId = source?.channelType?.trim() || '1'
+  const [channelSelection, setChannelSelection] = useState({
+    topic,
+    requestedChannelId,
+    selectedChannelId: requestedChannelId,
+  })
+  if (
+    channelSelection.topic !== topic ||
+    channelSelection.requestedChannelId !== requestedChannelId
+  ) {
+    setChannelSelection({ topic, requestedChannelId, selectedChannelId: requestedChannelId })
+  }
+  const selectedChannelId =
+    channelSelection.topic === topic && channelSelection.requestedChannelId === requestedChannelId
+      ? channelSelection.selectedChannelId
+      : requestedChannelId
 
   const topicQuery = useInfiniteQuery({
     ...topicSearchInfiniteOptions(topic, selectedChannelId),
@@ -111,8 +126,19 @@ export function TopicPage({
     [topicQuery.data?.pages],
   )
 
+  if (channels.length > 0 && !channels.some((channel) => channel.id === selectedChannelId)) {
+    const fallbackId = channels.find((channel) => channel.id === '1')?.id ?? channels[0]?.id
+    if (fallbackId && fallbackId !== selectedChannelId) {
+      setChannelSelection({
+        topic,
+        requestedChannelId,
+        selectedChannelId: fallbackId,
+      })
+    }
+  }
+
   const handleChannelSelect = useCallback((id: string) => {
-    setSelectedChannelId(id)
+    setChannelSelection((current) => ({ ...current, selectedChannelId: id }))
   }, [])
 
   const isInitialError = topicQuery.error instanceof Error && !topicQuery.isFetchNextPageError

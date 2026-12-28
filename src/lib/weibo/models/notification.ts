@@ -13,6 +13,8 @@ export interface NotificationStatusTarget {
 /** Comment notification with reply reference (similar to retweet relationship) */
 export interface CommentNotification {
   id: string
+  /** 所属一级评论 ID；一级评论通知时与 id 相同，回复通知时用于定位原评论线程。 */
+  rootId?: string
   /** Comment text */
   text: string
   /** Commenter */

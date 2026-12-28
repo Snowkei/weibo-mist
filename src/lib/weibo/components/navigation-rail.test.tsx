@@ -243,10 +243,20 @@ describe('NavigationRail', () => {
     const rail = screen.getByRole('complementary')
     const navigation = screen.getByRole('navigation', { name: '主导航' })
     const controls = screen.getByRole('group', { name: '界面控制' })
+    const scrollableItems = screen.getByTestId('primary-navigation-scroll')
 
     expect(rail).toHaveClass('min-h-0', 'overflow-hidden')
     expect(navigation).toHaveClass('min-h-0', 'flex-1', 'overflow-hidden')
+    expect(scrollableItems).toHaveClass(
+      'min-h-0',
+      'flex-1',
+      'overflow-y-auto',
+      'overscroll-contain',
+    )
+    expect(scrollableItems.parentElement).toBe(navigation)
+    expect(controls.parentElement).toBe(navigation)
     expect(controls).toHaveClass('shrink-0')
+    expect(controls).not.toHaveClass('mt-auto')
     expect(navigation.querySelector('[role="tablist"]')).toBeNull()
   })
 

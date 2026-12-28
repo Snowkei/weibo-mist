@@ -21,11 +21,13 @@ import { PageErrorState, PageLoadingState } from '@/lib/weibo/components/page-st
 import { DetailStatusCard } from '@/lib/weibo/components/status-card'
 import {
   flattenInfiniteItems,
+  statusCommentTargetQueryOptions,
   statusCommentsInfiniteOptions,
   statusDetailQueryOptions,
 } from '@/lib/weibo/data/weibo-data'
 import { browsingHistoryStore } from '@/lib/weibo/hooks/use-browsing-history'
 import type { CommentItem } from '@/lib/weibo/models/status'
+import { findCommentById } from '@/lib/weibo/utils/comment-thread-target'
 import { formatWeiboCount } from '@/lib/weibo/utils/format-weibo-count'
 import {
   ColumnToolbarDragRegion,
@@ -38,23 +40,96 @@ function StatusCommentsSection({
   statusId,
   authorId,
   commentsCount,
+  focusCommentId,
+  rootCommentId,
 }: {
   statusId: string
   authorId: string
   commentsCount: number
+  focusCommentId?: string
+  rootCommentId?: string
 }) {
+  const runtime = usePageRuntime()
   const [filter, setFilter] = useState<string | undefined>(undefined)
   const commentsQuery = useInfiniteQuery({
     ...statusCommentsInfiniteOptions(statusId, authorId, filter),
   })
+  const targetQuery = useQuery(
+    statusCommentTargetQueryOptions(statusId, authorId, focusCommentId ?? null, rootCommentId),
+  )
+  const sectionRef = useRef<HTMLElement | null>(null)
 
   const comments = flattenInfiniteItems<CommentItem>(commentsQuery.data?.pages)
+  const focusedInCurrentList = focusCommentId
+    ? findCommentById(comments, focusCommentId) !== null
+    : false
+  const resolvedTarget = targetQuery.data?.root ?? null
+
+  // 定位结果不在当前热度评论页时，把命中线程放在评论区最上方；若同一线程
+  // 已存在则原位替换为展开后的版本，避免重复显示。
+  let displayedComments = comments
+  if (focusCommentId && !focusedInCurrentList && resolvedTarget) {
+    const hasExistingRoot = comments.some((comment) => comment.id === resolvedTarget.id)
+    displayedComments = hasExistingRoot
+      ? comments.map((comment) => (comment.id === resolvedTarget.id ? resolvedTarget : comment))
+      : [resolvedTarget, ...comments]
+  }
+  const renderedTarget = focusCommentId ? findCommentById(displayedComments, focusCommentId) : null
+  const locatingTarget = Boolean(
+    focusCommentId && !renderedTarget && (targetQuery.isPending || targetQuery.isFetching),
+  )
+  const targetMissing = Boolean(
+    focusCommentId &&
+    !renderedTarget &&
+    targetQuery.isSuccess &&
+    (!resolvedTarget || resolvedTarget.id !== focusCommentId) &&
+    !targetQuery.data?.target,
+  )
+  const targetFailed = Boolean(focusCommentId && !renderedTarget && targetQuery.isError)
+
+  const scrollKey = focusCommentId ? `${statusId}:${focusCommentId}` : null
+  const scrolledKeyRef = useRef<string | null>(null)
+  const scrollTimerRef = useRef<number | null>(null)
+  useEffect(() => {
+    if (!scrollKey || !focusCommentId || !renderedTarget) return
+    if (scrolledKeyRef.current === scrollKey) return
+    scrolledKeyRef.current = scrollKey
+    if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current)
+    scrollTimerRef.current = window.setTimeout(() => {
+      const node = sectionRef.current?.querySelector<HTMLElement>(
+        `[data-mist-comment-id="${focusCommentId}"]`,
+      )
+      if (!node) return
+      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
+      const behavior: ScrollBehavior = reduceMotion ? 'auto' : 'smooth'
+      const scroller = runtime.scrollRootRef.current
+      if (scroller) {
+        const scrollerRect = scroller.getBoundingClientRect()
+        const nodeRect = node.getBoundingClientRect()
+        const centeredOffset =
+          nodeRect.top -
+          scrollerRect.top +
+          scroller.scrollTop -
+          Math.max(72, (scroller.clientHeight - nodeRect.height) / 2)
+        scroller.scrollTo({ top: Math.max(0, centeredOffset), behavior })
+      } else {
+        node.scrollIntoView({ behavior, block: 'center' })
+      }
+      node.focus({ preventScroll: true })
+    }, 180)
+  }, [focusCommentId, renderedTarget, runtime.scrollRootRef, scrollKey])
+  useEffect(
+    () => () => {
+      if (scrollTimerRef.current !== null) window.clearTimeout(scrollTimerRef.current)
+    },
+    [],
+  )
   const filterGroup = commentsQuery.data?.pages[0]?.filterGroup
   const selectedFilter = filterGroup?.find((item) => item.param === filter) ?? filterGroup?.[0]
   const errorMessage = commentsQuery.error instanceof Error ? commentsQuery.error.message : null
 
   return (
-    <section className="border-t">
+    <section ref={sectionRef} className="border-t">
       <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex min-w-0 items-center gap-2.5">
           <div className="min-w-0">
@@ -88,7 +163,11 @@ function StatusCommentsSection({
             data-column-control
             onPointerDown={(event) => event.stopPropagation()}
             onClick={async () => {
-              await commentsQuery.refetch()
+              const result = await commentsQuery.refetch()
+              if (result.isError) {
+                toast.error(result.error instanceof Error ? result.error.message : '评论刷新失败')
+                return
+              }
               toast.success('评论刷新成功')
             }}
             disabled={commentsQuery.isFetching}
@@ -99,6 +178,27 @@ function StatusCommentsSection({
       </div>
 
       <div className="flex flex-col gap-4 p-4">
+        {locatingTarget ? (
+          <p className="text-muted-foreground text-xs" role="status">
+            正在定位通知中的评论…
+          </p>
+        ) : null}
+        {targetMissing ? (
+          <p
+            className="border-border/70 bg-muted/40 text-muted-foreground rounded-xl border px-3 py-2 text-xs"
+            role="status"
+          >
+            这条评论可能已被删除，或当前暂不可见；已为你保留原微博内容。
+          </p>
+        ) : null}
+        {targetFailed ? (
+          <p
+            className="border-border/70 bg-muted/40 text-muted-foreground rounded-xl border px-3 py-2 text-xs"
+            role="status"
+          >
+            暂时没能定位到这条评论，可刷新评论后重试。
+          </p>
+        ) : null}
         <div className="pt-4">
           {commentsQuery.isLoading ? <PageLoadingState label="正在加载评论…" /> : null}
           {!commentsQuery.isLoading && errorMessage ? (
@@ -106,10 +206,11 @@ function StatusCommentsSection({
           ) : null}
           {!commentsQuery.isLoading && !errorMessage ? (
             <CommentList
-              comments={comments}
+              comments={displayedComments}
               emptyLabel="此微博暂无评论"
               rootStatusId={statusId}
               authorUid={authorId}
+              focusCommentId={focusCommentId}
             />
           ) : null}
         </div>
@@ -239,6 +340,8 @@ export function StatusDetailPage() {
 
   const urlStatusId = page.kind === 'status' ? page.statusId : null
   const authorId = page.kind === 'status' ? page.authorId : null
+  const focusCommentId = page.kind === 'status' ? page.commentId : undefined
+  const focusRootCommentId = page.kind === 'status' ? page.rootCommentId : undefined
   const resetScrollRef = useRef(runtime.resetScroll)
   useEffect(() => {
     resetScrollRef.current = runtime.resetScroll
@@ -246,7 +349,7 @@ export function StatusDetailPage() {
 
   useEffect(() => {
     resetScrollRef.current()
-  }, [authorId, urlStatusId])
+  }, [authorId, focusCommentId, urlStatusId])
   const isEnabled = rewriteEnabled && page.kind === 'status'
 
   const detailQuery = useQuery({
@@ -311,6 +414,8 @@ export function StatusDetailPage() {
               statusId={detail.status.id}
               authorId={authorId}
               commentsCount={detail.status.stats.comments}
+              focusCommentId={focusCommentId}
+              rootCommentId={focusRootCommentId}
             />
           ) : null}
         </div>

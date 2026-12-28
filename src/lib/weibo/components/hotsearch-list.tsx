@@ -16,6 +16,7 @@ import {
 import { Spinner } from '@/components/ui/spinner'
 import type { HotSearchType } from '@/lib/app-settings'
 import { useAppSettings, useShallow } from '@/lib/app-settings-store'
+import { useOptionalPageRuntime } from '@/lib/weibo/app/page-runtime'
 import { hotSearchQueryOptions } from '@/lib/weibo/data/weibo-data'
 import { useColumnPageRefresh } from '@/lib/weibo/workspace/column-page-toolbar'
 
@@ -55,6 +56,8 @@ function getRankClassName(index: number): string {
 function HotSearchItemComponent({ item, index }: { item: HotSearchListData; index: number }) {
   const word = normalizeWord(item.word)
   const xbTopicPage = useAppSettings((s) => s.features.xbTopicPage)
+  const runtime = useOptionalPageRuntime()
+  const topicPath = `/topic?q=${encodeURIComponent(word)}`
 
   const className =
     'mist-trend-item group hover:bg-accent/80 focus-visible:bg-accent/80 focus-visible:ring-ring/50 flex w-full min-w-0 items-center gap-2 rounded-2xl px-2 py-2 transition-colors focus-visible:ring-2 focus-visible:outline-none'
@@ -90,7 +93,27 @@ function HotSearchItemComponent({ item, index }: { item: HotSearchListData; inde
   }
 
   return (
-    <Link to={`/topic?q=${encodeURIComponent(word)}`} className={className}>
+    <Link
+      to={topicPath}
+      data-mist-nav="lateral"
+      className={className}
+      onClick={(event) => {
+        if (
+          !runtime ||
+          event.defaultPrevented ||
+          event.button !== 0 ||
+          event.metaKey ||
+          event.ctrlKey ||
+          event.shiftKey ||
+          event.altKey
+        ) {
+          return
+        }
+        // 热搜是全局入口：切换话题属于并列浏览，不应把上一个热搜压成返回层级。
+        event.preventDefault()
+        runtime.navigate(topicPath, { lateral: true })
+      }}
+    >
       <span
         className={cn(
           getRankClassName(index),

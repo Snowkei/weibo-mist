@@ -61,19 +61,25 @@ vi.mock('@/lib/weibo/pages/home-timeline-page', async () => {
 })
 
 vi.mock('@/lib/weibo/pages/profile-page', async () => {
+  const { useState } = await import('react')
   const { usePageRuntime } = await import('@/lib/weibo/app/page-runtime')
   const { useColumnControls } = await import('@/lib/weibo/workspace/column-controls')
   return {
     ProfileColumnPage: ({ source }: { source: { profileId: string } }) => {
       const runtime = usePageRuntime()
       const controls = useColumnControls()
+      const [initialProfileId] = useState(source.profileId)
       return (
         <div>
           {controls}
           <p>用户 {source.profileId}</p>
+          <p>初始用户 {initialProfileId}</p>
           <a href="/topic?q=%E4%B8%8B%E4%B8%80%E9%A1%B5">下一话题</a>
           <button type="button" onClick={() => runtime.navigate('/u/page/fav/9')}>
             打开收藏
+          </button>
+          <button type="button" onClick={() => runtime.navigate('/u/43')}>
+            打开下一个用户
           </button>
         </div>
       )
@@ -87,12 +93,31 @@ vi.mock('@/lib/weibo/pages/topic-page', async () => {
   const { useColumnControls } = await import('@/lib/weibo/workspace/column-controls')
   return {
     TopicPage: () => {
-      const page = usePageRuntime().page
+      const runtime = usePageRuntime()
+      const page = runtime.page
       const controls = useColumnControls()
       return (
         <div>
           {controls}
           <p>话题 {page.kind === 'topic' ? page.topic : ''}</p>
+          <button
+            type="button"
+            onClick={() => runtime.navigate('/topic?q=另一个热搜', { lateral: true })}
+          >
+            切换热搜
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              runtime.openStatus({
+                id: '2',
+                mblogId: 'mblog-topic',
+                author: { id: '6', name: 'B', avatarUrl: null },
+              })
+            }
+          >
+            话题打开详情
+          </button>
         </div>
       )
     },
@@ -111,6 +136,21 @@ vi.mock('@/lib/weibo/pages/status-detail-page', async () => {
         <div>
           {controls}
           <p>微博 {page.kind === 'status' ? page.statusId : ''}</p>
+          <button
+            type="button"
+            onClick={() =>
+              runtime.openStatus(
+                {
+                  id: '2',
+                  mblogId: 'mblog-2',
+                  author: { id: '6', name: 'B', avatarUrl: null },
+                },
+                { lateral: true },
+              )
+            }
+          >
+            横向打开详情
+          </button>
           <button type="button" onClick={() => runtime.back()}>
             详情返回
           </button>
@@ -224,6 +264,37 @@ function renderColumn(
       </DndContext>
     </AppShellContextProvider>,
   )
+}
+
+function renderLiveColumn(workspace: WorkspaceStore, columnId?: string) {
+  const targetId = columnId ?? workspace.getState().auxiliaryColumns[0]?.id
+
+  function LiveColumn() {
+    const column = useStore(workspace, (state) =>
+      state.auxiliaryColumns.find((item) => item.id === targetId),
+    )
+    if (!column) return null
+    return (
+      <AppShellContextProvider value={shellContext}>
+        <DndContext>
+          <SortableContext items={[column.id]} strategy={horizontalListSortingStrategy}>
+            <AuxiliaryColumnView
+              column={column}
+              columnWidthPx={420}
+              index={0}
+              columnCount={1}
+              sortingDisabled
+              shouldReduceMotion
+              onMove={vi.fn()}
+              onRemove={vi.fn()}
+            />
+          </SortableContext>
+        </DndContext>
+      </AppShellContextProvider>
+    )
+  }
+
+  return render(<LiveColumn />)
 }
 
 function createMemoryStorage(initial: unknown = undefined): AppSettingsStorageArea {
@@ -416,6 +487,61 @@ describe('AuxiliaryColumnView navigation', () => {
     expect(handle).toHaveAttribute('aria-valuenow', '500')
   })
 
+  it('uses the responsive minimum when the available width is below 300px', () => {
+    const { unmount } = render(
+      <AppShellContextProvider value={shellContext}>
+        <DndContext>
+          <SortableContext items={['column-1']} strategy={horizontalListSortingStrategy}>
+            <AuxiliaryColumnView
+              column={{ id: 'column-1', source: { kind: 'home', tab: 'following' } }}
+              columnWidthPx={480}
+              index={0}
+              columnCount={1}
+              sortingDisabled
+              shouldReduceMotion
+              onMove={vi.fn()}
+              onRemove={vi.fn()}
+              maxWidth={295}
+            />
+          </SortableContext>
+        </DndContext>
+      </AppShellContextProvider>,
+    )
+
+    const handle = screen.getByRole('separator', { name: '调整我关注的列宽' })
+    expect(handle).toHaveAttribute('aria-valuemin', '295')
+    expect(handle).toHaveAttribute('aria-valuemax', '295')
+    expect(handle).toHaveAttribute('aria-valuenow', '295')
+    fireEvent.keyDown(handle, { key: 'Home' })
+    expect(handle).toHaveAttribute('aria-valuenow', '295')
+    unmount()
+
+    render(
+      <AppShellContextProvider value={shellContext}>
+        <DndContext>
+          <SortableContext items={['column-1']} strategy={horizontalListSortingStrategy}>
+            <AuxiliaryColumnView
+              column={{ id: 'column-1', source: { kind: 'home', tab: 'following' } }}
+              columnWidthPx={480}
+              index={0}
+              columnCount={1}
+              sortingDisabled
+              shouldReduceMotion
+              onMove={vi.fn()}
+              onRemove={vi.fn()}
+              maxWidth={200}
+            />
+          </SortableContext>
+        </DndContext>
+      </AppShellContextProvider>,
+    )
+
+    const narrowHandle = screen.getByRole('separator', { name: '调整我关注的列宽' })
+    expect(narrowHandle).toHaveAttribute('aria-valuemin', '240')
+    expect(narrowHandle).toHaveAttribute('aria-valuemax', '240')
+    expect(narrowHandle).toHaveAttribute('aria-valuenow', '240')
+  })
+
   it('opens profiles, topics, follows, and notifications inside the column', async () => {
     const user = userEvent.setup()
     renderColumn({ kind: 'home', tab: 'following' })
@@ -466,5 +592,66 @@ describe('AuxiliaryColumnView navigation', () => {
 
     await user.click(screen.getByRole('button', { name: '打开详情' }))
     expect(screen.getByText('微博 mblog-1')).toBeInTheDocument()
+  })
+
+  it('returns straight to the column base after switching hot searches or opening a lateral status', async () => {
+    const user = userEvent.setup()
+    renderColumn({ kind: 'home', tab: 'for-you' })
+
+    await user.click(screen.getByRole('link', { name: '话题链接' }))
+    expect(screen.getByText('话题 测试')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '切换热搜' }))
+    expect(screen.getByText('话题 另一个热搜')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '返回' }))
+    expect(screen.getByText('首页 for-you')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '打开详情' }))
+    expect(screen.getByText('微博 mblog-1')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '横向打开详情' }))
+    expect(screen.getByText('微博 mblog-2')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '返回' }))
+    expect(screen.getByText('首页 for-you')).toBeInTheDocument()
+  })
+
+  it('keeps intermediate history when its persisted location echoes back', async () => {
+    const user = userEvent.setup()
+    await workspace.getState().addColumn({ kind: 'home', tab: 'following' })
+    renderLiveColumn(workspace)
+
+    await user.click(screen.getByRole('link', { name: '话题链接' }))
+    expect(screen.getByText('话题 测试')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(workspace.getState().auxiliaryColumns[0]?.lastLocation).toMatchObject({
+        kind: 'topic',
+        topic: '测试',
+      }),
+    )
+
+    await user.click(screen.getByRole('button', { name: '话题打开详情' }))
+    expect(screen.getByText('微博 mblog-topic')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(workspace.getState().auxiliaryColumns[0]?.lastLocation).toMatchObject({
+        kind: 'status',
+        statusId: 'mblog-topic',
+      }),
+    )
+
+    await user.click(screen.getByRole('button', { name: '返回' }))
+    expect(screen.getByText('话题 测试')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '返回' }))
+    expect(screen.getByText('首页 following')).toBeInTheDocument()
+  })
+
+  it('remounts a profile column when navigating to another profile', async () => {
+    const user = userEvent.setup()
+    await workspace.getState().addColumn({ kind: 'profile', profileId: '42', profileSource: 'u' })
+    renderLiveColumn(workspace)
+
+    expect(screen.getByText('用户 42')).toBeInTheDocument()
+    expect(screen.getByText('初始用户 42')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '打开下一个用户' }))
+
+    expect(screen.getByText('用户 43')).toBeInTheDocument()
+    expect(screen.getByText('初始用户 43')).toBeInTheDocument()
   })
 })

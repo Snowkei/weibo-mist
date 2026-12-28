@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ComposeDialog } from '@/lib/weibo/components/compose-dialog'
@@ -111,6 +111,42 @@ describe('ComposeDialog', () => {
       expect(toast.error).toHaveBeenCalledWith('publish failed')
     })
     expect(onOpenChange).not.toHaveBeenCalledWith(false)
+  })
+
+  it('keeps a bounded, scrollable body and ignores close requests while publishing', async () => {
+    const { publishWeiboStatus } = await import('@/lib/weibo/data/weibo-io')
+    let resolvePublish: () => void = () => {}
+    vi.mocked(publishWeiboStatus).mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          resolvePublish = resolve
+        }),
+    )
+
+    const { onOpenChange } = renderCompose()
+    await fillAndSubmit('slow publish')
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: '发布微博' })).toBeDisabled()
+    })
+    expect(screen.getByRole('button', { name: '发布微博' })).toHaveTextContent('发布中…')
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveClass('max-h-[calc(100dvh-2rem)]', 'flex-col', 'overflow-hidden')
+    expect(screen.getByTestId('compose-scroll-region')).toHaveClass(
+      'min-h-0',
+      'overflow-y-auto',
+      'overscroll-contain',
+    )
+    expect(screen.queryByRole('button', { name: '关闭' })).not.toBeInTheDocument()
+
+    fireEvent.keyDown(dialog, { key: 'Escape' })
+    expect(onOpenChange).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    await act(async () => {
+      resolvePublish()
+    })
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false))
   })
 
   it('offers image, mention and topic tools and inserts their tokens', async () => {

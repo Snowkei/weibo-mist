@@ -203,11 +203,19 @@ export const NotificationCard = memo(function NotificationCard({
 
   const openTarget = () => {
     if (!target) return
-    runtime.openStatus({
-      id: target.id,
-      mblogId: target.mblogId ?? null,
-      author: target.author,
-    })
+    runtime.openStatus(
+      {
+        id: target.id,
+        mblogId: target.mblogId ?? null,
+        author: target.author,
+      },
+      isCommentNotification(item)
+        ? {
+            commentId: item.id,
+            rootCommentId: item.rootId ?? item.replyComment?.id ?? item.id,
+          }
+        : undefined,
+    )
   }
 
   return (

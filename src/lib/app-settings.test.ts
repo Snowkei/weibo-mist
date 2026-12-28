@@ -2,7 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 
 import {
   APP_SETTINGS_STORAGE_KEY,
+  clampColumnWidth,
+  CUSTOM_COLUMN_WIDTH_MIN,
   DEFAULT_APP_SETTINGS,
+  RESPONSIVE_COLUMN_WIDTH_MIN,
   type AppSettings,
   type FlatAppSettings,
   loadAppSettings,
@@ -66,6 +69,19 @@ describe('卡片设置', () => {
       commentCardShowAvatar: DEFAULT_APP_SETTINGS.feed.commentCardShowAvatar,
       commentCardImageDisplay: DEFAULT_APP_SETTINGS.feed.commentCardImageDisplay,
     })
+  })
+})
+
+describe('列宽响应式下限', () => {
+  it('仅在可用宽度不足时收缩到 240px 以上，不改变用户偏好下限', () => {
+    expect(CUSTOM_COLUMN_WIDTH_MIN).toBe(300)
+    expect(RESPONSIVE_COLUMN_WIDTH_MIN).toBe(240)
+    expect(clampColumnWidth(480, 295)).toBe(295)
+    expect(clampColumnWidth(480, 240)).toBe(240)
+    expect(clampColumnWidth(480, 200)).toBe(240)
+    expect(clampColumnWidth(480, 500)).toBe(480)
+    expect(clampColumnWidth(480)).toBe(480)
+    expect(clampColumnWidth(200)).toBe(300)
   })
 })
 

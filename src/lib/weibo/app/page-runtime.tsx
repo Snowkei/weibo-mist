@@ -4,21 +4,35 @@ import type { NavigateOptions } from 'react-router'
 import type { StatusDetailNavigationItem } from '@/lib/weibo/models/feed'
 import type { WeiboPageDescriptor } from '@/lib/weibo/route/page-descriptor'
 
+export interface InAppNavigateOptions extends NavigateOptions {
+  /**
+   * 从全局入口横向跳转：保留当前一级栏目作为返回落点，
+   * 不把中间浏览过的热搜/微博详情累积成返回链。
+   */
+  lateral?: boolean
+}
+
 export interface PageRuntime {
   page: WeiboPageDescriptor
   navigationMode: 'browser' | 'column'
   scrollRootRef: RefObject<HTMLDivElement | null>
-  navigate: (to: string, options?: NavigateOptions) => void
-  openStatus: (item: StatusDetailNavigationItem) => void
+  navigate: (to: string, options?: InAppNavigateOptions) => void
+  openStatus: (item: StatusDetailNavigationItem, options?: OpenStatusOptions) => void
   canGoBack: boolean
   back: () => void
   resetScroll: () => void
   scrollToTop: () => void
 }
 
+export interface OpenStatusOptions {
+  commentId?: string
+  rootCommentId?: string
+  lateral?: boolean
+}
+
 interface BrowserPageRuntimeInput {
   page: WeiboPageDescriptor
-  navigate: (to: string, options?: NavigateOptions) => void
+  navigate: (to: string, options?: InAppNavigateOptions) => void
   getScrollRoot: () => HTMLDivElement | null
   canGoBack?: boolean
   goBack?: () => void
@@ -41,10 +55,23 @@ export function createBrowserPageRuntime({
     navigationMode: 'browser',
     scrollRootRef,
     navigate: (to, options) => navigate(to, options),
-    openStatus(item) {
+    openStatus(item, options) {
       const statusId = item.mblogId ?? item.id
       if (item.author.id && statusId) {
-        navigate(`/${item.author.id}/${statusId}`)
+        const params = new URLSearchParams()
+        const commentId = options?.commentId?.trim()
+        if (commentId && /^\d+$/.test(commentId)) {
+          params.set('comment_id', commentId)
+          const rootId = options?.rootCommentId?.trim()
+          if (rootId && /^\d+$/.test(rootId)) params.set('root_comment_id', rootId)
+        }
+        const query = params.toString()
+        const path = `/${item.author.id}/${statusId}${query ? `?${query}` : ''}`
+        if (options?.lateral) {
+          navigate(path, { lateral: true })
+        } else {
+          navigate(path)
+        }
       }
     },
     canGoBack,
@@ -97,4 +124,9 @@ export function usePageRuntime(): PageRuntime {
     throw new Error('页面内容必须位于 PageRuntimeProvider 内')
   }
   return runtime
+}
+
+/** 供同时会在独立测试/故事里渲染的卡片使用。 */
+export function useOptionalPageRuntime(): PageRuntime | null {
+  return useContext(PageRuntimeContext)
 }

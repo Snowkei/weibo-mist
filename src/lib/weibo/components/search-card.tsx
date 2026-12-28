@@ -1,19 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { Pencil, Search, SlidersHorizontal, X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu'
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
 import { useAppSettings } from '@/lib/app-settings-store'
@@ -355,151 +348,52 @@ export function SearchCard({
     )
   }
 
-  const [query, setQuery] = useState('')
-  const [activeQuery, setActiveQuery] = useState('')
-  const [open, setOpen] = useState(false)
   const [advancedOpen, setAdvancedOpen] = useState(false)
-  const inputRef = useRef<HTMLInputElement>(null)
-  const searchQuery = useQuery(searchQueryOptions(activeQuery))
-  const handleSearch = () => {
-    if (query.trim()) {
-      setActiveQuery(query.trim())
-      setOpen(true)
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey || event.key.toLowerCase() !== 'k') {
+        return
+      }
+      event.preventDefault()
+      setAdvancedOpen(true)
     }
-  }
-  const handleClear = () => {
-    setQuery('')
-    setActiveQuery('')
-    setOpen(false)
-    inputRef.current?.focus()
-  }
-  const users = searchQuery.data?.users ?? []
-  const hotQueries = searchQuery.data?.hotQueries ?? []
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [])
 
   return (
     <div className={cn('relative', className)}>
-      <DropdownMenu open={open} onOpenChange={setOpen}>
-        <form
-          className="flex w-full items-center gap-1"
-          onSubmit={(event) => {
-            event.preventDefault()
-            handleSearch()
-          }}
+      <button
+        type="button"
+        aria-label="搜索微博、用户或话题"
+        aria-haspopup="dialog"
+        onClick={() => setAdvancedOpen(true)}
+        className="mist-rail-search-trigger group relative flex h-[54px] w-full items-center gap-3 rounded-[19px] border py-2 pr-2.5 pl-2.5 text-left transition-all duration-200 focus-visible:ring-4 focus-visible:ring-sky-400/15 focus-visible:outline-none motion-reduce:transition-none"
+      >
+        <span
+          aria-hidden="true"
+          className="mist-search-orbit relative grid size-9 shrink-0 place-items-center rounded-[13px]"
         >
-          <div className="relative min-w-0 flex-1">
-            <Search
-              aria-hidden="true"
-              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 z-10 size-4 -translate-y-1/2"
-            />
-            <Input
-              ref={inputRef}
-              placeholder="搜索"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') handleSearch()
-              }}
-              className="pl-9"
-            />
-            {query ? (
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={handleClear}
-                aria-label="清空搜索"
-                className="absolute top-1/2 right-1.5 -translate-y-1/2 rounded-full"
-              >
-                <X />
-                <span className="sr-only">Clear</span>
-              </Button>
-            ) : null}
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="mist-search-advanced shrink-0"
-            aria-label="高级搜索"
-            title="高级搜索"
-            onClick={() => {
-              setOpen(false)
-              setAdvancedOpen(true)
-            }}
-          >
-            <SlidersHorizontal aria-hidden="true" />
-          </Button>
-          <Button
-            type="submit"
-            variant="outline"
-            size="icon"
-            disabled={!query.trim()}
-            aria-label="搜索微博"
-          >
-            <Search aria-hidden="true" />
-          </Button>
-          <DropdownMenuTrigger
-            aria-hidden="true"
-            tabIndex={-1}
-            className="pointer-events-none absolute bottom-0 w-full"
-          />
-        </form>
-        <DropdownMenuContent align="end" className="w-80">
-          {activeQuery ? (
-            <DropdownMenuGroup>
-              <DropdownMenuItem
-                onSelect={(event) => {
-                  event.preventDefault()
-                  setOpen(false)
-                  setAdvancedOpen(true)
-                }}
-              >
-                <span className="truncate">在高级搜索中查看“{activeQuery}”</span>
-                <SlidersHorizontal />
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          ) : null}
-          {searchQuery.isLoading ? (
-            <DropdownMenuItem>
-              <Spinner />
-            </DropdownMenuItem>
-          ) : searchQuery.isError ? (
-            <DropdownMenuItem>搜索失败</DropdownMenuItem>
-          ) : (
-            <>
-              {hotQueries.length > 0 ? (
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="text-xs">热搜</DropdownMenuLabel>
-                  {hotQueries.slice(0, 10).map((item, index) => (
-                    <HotQueryResult
-                      key={`${item.suggestion}-${index}`}
-                      item={item}
-                      index={index}
-                      onSelect={() => setOpen(false)}
-                    />
-                  ))}
-                </DropdownMenuGroup>
-              ) : null}
-              {users.length > 0 ? (
-                <DropdownMenuGroup>
-                  <DropdownMenuLabel className="text-xs">用户</DropdownMenuLabel>
-                  {users.map((user) => (
-                    <UserResult key={user.uid || user.idstr} user={user} />
-                  ))}
-                </DropdownMenuGroup>
-              ) : null}
-              {!activeQuery && hotQueries.length === 0 && users.length === 0 ? (
-                <DropdownMenuItem>无结果</DropdownMenuItem>
-              ) : null}
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-      <AdvancedSearchDialog
-        open={advancedOpen}
-        onOpenChange={setAdvancedOpen}
-        initialQuery={query}
-      />
+          <Search className="size-[17px]" strokeWidth={2.15} />
+        </span>
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-foreground truncate text-[14px] leading-5 font-semibold tracking-[-0.01em]">
+            搜索微博
+          </span>
+          <span className="text-muted-foreground/85 truncate text-[11px] leading-4 font-normal">
+            用户、话题与实时内容
+          </span>
+        </span>
+        <kbd
+          aria-hidden="true"
+          className="mist-search-shortcut hidden shrink-0 items-center gap-1 rounded-[10px] px-1.5 py-1 font-sans text-[10px] font-semibold min-[1180px]:inline-flex"
+        >
+          <span className="grid size-[19px] place-items-center rounded-[6px]">⌘</span>
+          <span className="grid size-[19px] place-items-center rounded-[6px]">K</span>
+        </kbd>
+      </button>
+      <AdvancedSearchDialog open={advancedOpen} onOpenChange={setAdvancedOpen} />
     </div>
   )
 }

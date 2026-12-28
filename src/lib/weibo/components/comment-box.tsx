@@ -12,6 +12,10 @@ import {
   CommentImagePreviews,
 } from '@/lib/weibo/components/comment-image-picker'
 import { EmoticonPicker } from '@/lib/weibo/components/emoticon-picker'
+import {
+  ImageDropOverlay,
+  useImageAttachmentInput,
+} from '@/lib/weibo/components/image-attachment-input'
 import { submitComposeAction } from '@/lib/weibo/data/weibo-data'
 import type { ComposeTarget } from '@/lib/weibo/models/compose'
 import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
@@ -93,6 +97,12 @@ export function CommentBox({
     },
   })
 
+  const attachmentInput = useImageAttachmentInput({
+    images,
+    setImages,
+    disabled: mutation.isPending,
+  })
+
   const isSubmitDisabled = mutation.isPending || (text.trim().length === 0 && images.length === 0)
 
   const handleSubmit = () => {
@@ -105,9 +115,11 @@ export function CommentBox({
 
   return (
     <div
-      className="border-border/80 bg-background/55 flex flex-col gap-2 rounded-2xl border p-2 shadow-[inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-sm"
+      className="border-border/80 bg-background/55 relative flex flex-col gap-2 rounded-2xl border p-2 shadow-[inset_0_1px_0_rgba(255,255,255,.08)] backdrop-blur-sm"
       data-compose-mode={target.mode}
+      {...attachmentInput.containerProps}
     >
+      <ImageDropOverlay visible={attachmentInput.isDragging} />
       <Textarea
         ref={textareaRef}
         aria-label={isRepost ? '转发内容' : '评论内容'}

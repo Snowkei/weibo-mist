@@ -90,6 +90,9 @@ export type BackgroundPreset = 'none' | 'mist' | 'dawn' | 'aurora' | 'sunset' | 
 
 export const CUSTOM_COLUMN_WIDTH_MIN = 300
 
+/** 仅用于可用宽度不足时的响应式收缩下限；用户偏好与存储仍以 CUSTOM_COLUMN_WIDTH_MIN 为准。 */
+export const RESPONSIVE_COLUMN_WIDTH_MIN = 240
+
 /** 主列与辅助列共用的标准宽度，其余预设以此为基准。 */
 const STANDARD_COLUMN_WIDTH_PX = 480
 
@@ -106,10 +109,18 @@ export const DEFAULT_CUSTOM_COLUMN_WIDTH = COLUMN_WIDTH_PX.standard
 /**
  * 列宽至少保留最小可用宽度；拖拽时传入 maxWidth，保证整行不会把右栏挤出浏览器。
  */
+export function columnWidthBounds(maxWidth?: number): { min: number; max?: number } {
+  if (maxWidth === undefined || !Number.isFinite(maxWidth)) {
+    return { min: CUSTOM_COLUMN_WIDTH_MIN }
+  }
+  const maximum = Math.max(RESPONSIVE_COLUMN_WIDTH_MIN, Math.floor(maxWidth))
+  return { min: Math.min(CUSTOM_COLUMN_WIDTH_MIN, maximum), max: maximum }
+}
+
 export function clampColumnWidth(width: number, maxWidth?: number) {
-  const minimum = Math.max(CUSTOM_COLUMN_WIDTH_MIN, width)
-  if (maxWidth === undefined || !Number.isFinite(maxWidth)) return Math.round(minimum)
-  return Math.round(Math.min(minimum, Math.max(CUSTOM_COLUMN_WIDTH_MIN, Math.floor(maxWidth))))
+  const preferred = Math.max(CUSTOM_COLUMN_WIDTH_MIN, width)
+  const { max } = columnWidthBounds(maxWidth)
+  return Math.round(max === undefined ? preferred : Math.min(preferred, max))
 }
 
 export type HomeTab = 'for-you' | 'following' | 'special-follow' | 'friend-circle'

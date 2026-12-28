@@ -165,6 +165,11 @@ function findStatusInData(data: unknown, statusId: string): FeedItem | null {
   return null
 }
 
+/** 读取共享缓存里某条微博的最新状态（含转发嵌套与详情缓存）。 */
+export function findStatusInCache(queryClient: QueryClient, statusId: string): FeedItem | null {
+  return createStatusCacheCoordinator(queryClient).findStatus(statusId)
+}
+
 function collectStatusCommentCounts(queryClient: QueryClient, statusId: string) {
   const commentsByKey = new Map<QueryKey, number>()
 
@@ -307,58 +312,125 @@ export function refreshStatusCommentLists(queryClient: QueryClient, statusId: st
   void queryClient.invalidateQueries({ queryKey: ['weibo', 'nested-comments'] })
 }
 
-export async function optimisticallyToggleStatusLike(
+const statusMutationQueues = new WeakMap<QueryClient, Map<string, Promise<void>>>()
+
+function getStatusMutationQueue(queryClient: QueryClient) {
+  let queue = statusMutationQueues.get(queryClient)
+  if (!queue) {
+    queue = new Map()
+    statusMutationQueues.set(queryClient, queue)
+  }
+  return queue
+}
+
+/**
+ * 按 (QueryClient, 队列键) 串行执行互动写入。
+ * 同一实体同一操作类型的前一次写入未落定前，后一次调用只排队不执行；
+ * 前一次失败不会阻塞后续调用，返回值与 task 的 Promise 一致。
+ */
+export function enqueueStatusMutation<T>(
   queryClient: QueryClient,
-  target: FeedItem,
+  key: string,
+  task: () => Promise<T>,
+): Promise<T> {
+  const queue = getStatusMutationQueue(queryClient)
+  const previous = queue.get(key) ?? Promise.resolve()
+  const result = previous.then(() => task())
+  const tail = result.then(
+    () => undefined,
+    () => undefined,
+  )
+  queue.set(key, tail)
+  void tail.then(() => {
+    if (queue.get(key) === tail) {
+      queue.delete(key)
+    }
+  })
+  return result
+}
+
+/**
+ * 把某条微博显式设为 liked/unliked，并同步所有缓存副本。
+ * 每个缓存键记录自己的旧值用于回滚；重复写入同一目标态不会重复计数。
+ */
+export async function optimisticallySetStatusLike(
+  queryClient: QueryClient,
+  statusId: string,
+  liked: boolean,
 ): Promise<StatusCacheMutationContext> {
   const context = await prepareMutation(queryClient)
-  const previousLiked = Boolean(target.liked)
-  const previousLikes = target.stats.likes
 
-  const changedQueryKeys = updateStatusEverywhere(queryClient, target.id, (item) => ({
-    ...item,
-    liked: !item.liked,
-    stats: {
-      ...item.stats,
-      likes: item.stats.likes + (item.liked ? -1 : 1),
-    },
-  }))
+  const previousByKey = new Map<QueryKey, { liked: boolean; likes: number }>()
+  for (const [queryKey, data] of queryClient.getQueriesData({ queryKey: ['weibo'] })) {
+    const item = findStatusInData(data, statusId)
+    if (item) {
+      previousByKey.set(queryKey, { liked: Boolean(item.liked), likes: item.stats.likes })
+    }
+  }
 
-  context.rollbacks.push((client) => {
-    updateStatusInKeys(client, changedQueryKeys, target.id, (item) => ({
+  updateStatusEverywhere(queryClient, statusId, (item) => {
+    const wasLiked = Boolean(item.liked)
+    return {
       ...item,
-      liked: previousLiked,
+      liked,
       stats: {
         ...item.stats,
-        likes: previousLikes,
+        likes: item.stats.likes + (liked ? 1 : 0) - (wasLiked ? 1 : 0),
       },
-    }))
+    }
+  })
+
+  context.rollbacks.push((client) => {
+    for (const [queryKey, previous] of previousByKey) {
+      updateStatusInKeys(client, [queryKey], statusId, (item) => ({
+        ...item,
+        liked: previous.liked,
+        stats: {
+          ...item.stats,
+          likes: previous.likes,
+        },
+      }))
+    }
   })
 
   return context
 }
 
-export async function optimisticallyToggleStatusFavorite(
+/**
+ * 把某条微博显式设为已收藏/未收藏，并同步所有缓存副本。
+ * 取消收藏时同时从收藏列表缓存移除；回滚时恢复列表与标记。
+ */
+export async function optimisticallySetStatusFavorite(
   queryClient: QueryClient,
-  target: FeedItem,
+  statusId: string,
+  favorited: boolean,
 ): Promise<StatusCacheMutationContext> {
   const context = await prepareMutation(queryClient)
-  const previousFavorited = Boolean(target.favorited)
 
-  const changedQueryKeys = updateStatusEverywhere(queryClient, target.id, (item) => ({
+  const previousByKey = new Map<QueryKey, boolean>()
+  for (const [queryKey, data] of queryClient.getQueriesData({ queryKey: ['weibo'] })) {
+    const item = findStatusInData(data, statusId)
+    if (item) {
+      previousByKey.set(queryKey, Boolean(item.favorited))
+    }
+  }
+
+  updateStatusEverywhere(queryClient, statusId, (item) => ({
     ...item,
-    favorited: !item.favorited,
+    favorited,
   }))
 
   context.rollbacks.push((client) => {
-    updateStatusInKeys(client, changedQueryKeys, target.id, (item) => ({
-      ...item,
-      favorited: previousFavorited,
-    }))
+    for (const [queryKey, previousFavorited] of previousByKey) {
+      updateStatusInKeys(client, [queryKey], statusId, (item) => ({
+        ...item,
+        favorited: previousFavorited,
+      }))
+    }
   })
 
-  if (target.favorited) {
-    removeStatusFromFavorites(queryClient, context, target.id)
+  if (!favorited) {
+    removeStatusFromFavorites(queryClient, context, statusId)
   }
 
   return context
@@ -368,21 +440,7 @@ export async function optimisticallyRemoveStatusFromFavorites(
   queryClient: QueryClient,
   statusId: string,
 ): Promise<StatusCacheMutationContext> {
-  const context = await prepareMutation(queryClient)
-
-  const changedQueryKeys = updateStatusEverywhere(queryClient, statusId, (item) => ({
-    ...item,
-    favorited: false,
-  }))
-  context.rollbacks.push((client) => {
-    updateStatusInKeys(client, changedQueryKeys, statusId, (item) => ({
-      ...item,
-      favorited: true,
-    }))
-  })
-  removeStatusFromFavorites(queryClient, context, statusId)
-
-  return context
+  return optimisticallySetStatusFavorite(queryClient, statusId, false)
 }
 
 export async function optimisticallyIncrementStatusComments(
@@ -489,28 +547,97 @@ function updateCommentEverywhere(
   return createStatusCacheCoordinator(queryClient).updateComment(commentId, update)
 }
 
-export async function optimisticallyToggleCommentLike(
+function findCommentInTree(comment: CommentItem, commentId: string): CommentItem | null {
+  if (comment.id === commentId) {
+    return comment
+  }
+
+  for (const child of comment.comments) {
+    const found = findCommentInTree(child, commentId)
+    if (found) {
+      return found
+    }
+  }
+
+  return null
+}
+
+function findCommentInData(data: unknown, commentId: string): CommentItem | null {
+  const itemLists: unknown[][] = []
+  if (hasInfinitePages<unknown>(data)) {
+    for (const page of data.pages) {
+      itemLists.push(page.items)
+    }
+  }
+  if (hasItems<unknown>(data)) {
+    itemLists.push(data.items)
+  }
+
+  for (const items of itemLists) {
+    for (const item of items) {
+      if (!isCommentItem(item)) {
+        continue
+      }
+      const found = findCommentInTree(item, commentId)
+      if (found) {
+        return found
+      }
+    }
+  }
+
+  return null
+}
+
+/** 读取共享缓存里某条评论（含嵌套回复、feed-comments、nested-comments）的最新状态。 */
+export function findCommentInCache(
   queryClient: QueryClient,
-  target: CommentItem,
+  commentId: string,
+): CommentItem | null {
+  for (const [, data] of queryClient.getQueriesData({ queryKey: ['weibo'] })) {
+    const found = findCommentInData(data, commentId)
+    if (found) {
+      return found
+    }
+  }
+  return null
+}
+
+/** 把某条评论显式设为 liked/unliked，并同步所有缓存副本；重复写入同一目标态不会重复计数。 */
+export async function optimisticallySetCommentLike(
+  queryClient: QueryClient,
+  commentId: string,
+  liked: boolean,
 ): Promise<StatusCacheMutationContext> {
   const context = await prepareMutation(queryClient)
-  const previousLiked = Boolean(target.liked)
-  const previousLikeCount = target.likeCount
 
-  const updateComment = (comment: CommentItem) => ({
-    ...comment,
-    liked: !comment.liked,
-    likeCount: comment.likeCount + (comment.liked ? -1 : 1),
+  const previousByKey = new Map<QueryKey, { liked: boolean; likeCount: number }>()
+  for (const [queryKey, data] of queryClient.getQueriesData({ queryKey: ['weibo'] })) {
+    const comment = findCommentInData(data, commentId)
+    if (comment) {
+      previousByKey.set(queryKey, {
+        liked: Boolean(comment.liked),
+        likeCount: comment.likeCount,
+      })
+    }
+  }
+
+  updateCommentEverywhere(queryClient, commentId, (comment) => {
+    const wasLiked = Boolean(comment.liked)
+    return {
+      ...comment,
+      liked,
+      likeCount: comment.likeCount + (liked ? 1 : 0) - (wasLiked ? 1 : 0),
+    }
   })
 
-  const changedQueryKeys = updateCommentEverywhere(queryClient, target.id, updateComment)
-
   context.rollbacks.push((client) => {
-    updateCommentInKeys(client, changedQueryKeys, target.id, (comment) => ({
-      ...comment,
-      liked: previousLiked,
-      likeCount: previousLikeCount,
-    }))
+    for (const [queryKey, previous] of previousByKey) {
+      updateCommentInKeys(client, [queryKey], commentId, (comment) => ({
+        ...comment,
+        liked: previous.liked,
+        likeCount: previous.likeCount,
+      }))
+    }
   })
 
   return context

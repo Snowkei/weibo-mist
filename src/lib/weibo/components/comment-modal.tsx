@@ -19,6 +19,10 @@ import {
   CommentImagePreviews,
 } from '@/lib/weibo/components/comment-image-picker'
 import { EmoticonPicker } from '@/lib/weibo/components/emoticon-picker'
+import {
+  ImageDropOverlay,
+  useImageAttachmentInput,
+} from '@/lib/weibo/components/image-attachment-input'
 import { submitComposeAction } from '@/lib/weibo/data/weibo-data'
 import type { ComposeTarget } from '@/lib/weibo/models/compose'
 import { getCurrentUserUid } from '@/lib/weibo/platform/current-user'
@@ -114,17 +118,25 @@ function CommentModalForm({
     },
   })
 
+  const attachmentInput = useImageAttachmentInput({
+    images,
+    setImages,
+    disabled: mutation.isPending,
+  })
+
   const copy = getModalCopy(target)
   const isSubmitDisabled = mutation.isPending || (text.trim().length === 0 && images.length === 0)
 
   return (
     <DialogContent
       className="sm:max-w-xl"
+      {...attachmentInput.containerProps}
       onOpenAutoFocus={(e) => {
         e.preventDefault()
         textareaRef.current?.focus()
       }}
     >
+      <ImageDropOverlay visible={attachmentInput.isDragging} />
       <DialogHeader>
         <DialogTitle>{copy.title}</DialogTitle>
         <DialogDescription>
@@ -132,7 +144,7 @@ function CommentModalForm({
         </DialogDescription>
       </DialogHeader>
 
-      <div className="border-foreground/20 flex flex-col gap-2 rounded-xl border p-2">
+      <div className="border-foreground/20 relative flex flex-col gap-2 rounded-xl border p-2">
         <Textarea
           ref={textareaRef}
           aria-label={target.mode === 'repost' ? '转发内容' : '评论内容'}

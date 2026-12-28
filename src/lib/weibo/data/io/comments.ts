@@ -2,7 +2,9 @@ import { normalizeCursor } from '@/lib/weibo/data/io/cursor'
 import type { NotificationsPage } from '@/lib/weibo/models/notification'
 
 interface WeiboComment {
-  id: string
+  id: string | number
+  rootid?: string | number
+  rootidstr?: string | number
   text: string
   created_at: string
   source: string
@@ -88,9 +90,14 @@ function adaptUser(user?: {
 
 function adaptComment(comment: WeiboComment) {
   const text = comment.text?.replace(/<[^>]+>/g, '') || ''
+  const id = String(comment.id)
+  const rawRootId = String(comment.rootidstr ?? comment.rootid ?? '').trim()
+  // 一级评论通知的 rootid 通常是 0；这种情况线程根就是评论本身。
+  const rootId = rawRootId && rawRootId !== '0' ? rawRootId : id
 
   return {
-    id: comment.id,
+    id,
+    rootId,
     text,
     user: adaptUser(comment.user),
     status: comment.status

@@ -49,7 +49,11 @@ export function CommentImagePicker({ images, onChange, disabled = false }: Comme
         variant="ghost"
         size="sm"
         aria-label="添加图片"
-        title={images.length > 0 ? `添加图片（${images.length}/9）` : '添加图片'}
+        title={
+          images.length > 0
+            ? `添加图片（${images.length}/9），支持拖拽或粘贴`
+            : '添加图片，支持拖拽或粘贴'
+        }
         disabled={disabled || images.length >= 9}
         onClick={() => inputRef.current?.click()}
       >

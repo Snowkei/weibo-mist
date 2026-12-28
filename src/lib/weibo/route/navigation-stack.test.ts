@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  applyLateralNavigation,
   createInitialNavigationStack,
   isPrimaryWeiboPage,
   normalizeNavigationPath,
@@ -82,5 +83,30 @@ describe('in-app navigation hierarchy', () => {
 
   it('normalizes absolute paths and search for stable stack comparisons', () => {
     expect(normalizeNavigationPath('https://weibo.com/topic?q=abc#feed')).toBe('/topic?q=abc')
+  })
+
+  it('collapses lateral hot-search switches to the primary section and the latest target', () => {
+    let stack = ['/hot/weibo/102803']
+    stack = applyLateralNavigation(stack, '/topic?q=first', UID)
+    stack = applyLateralNavigation(stack, '/topic?q=second', UID)
+    stack = applyLateralNavigation(stack, '/123/456', UID)
+
+    expect(stack).toEqual(['/hot/weibo/102803', '/123/456'])
+  })
+
+  it('drops intermediate detail pages when a search result links to a profile', () => {
+    const stack = ['/history', '/topic?q=abc', '/123/456']
+    expect(applyLateralNavigation(stack, '/u/42', UID)).toEqual(['/history', '/u/42'])
+    expect(applyLateralNavigation(stack, '/chat/inbox', UID)).toEqual(['/chat/inbox'])
+  })
+
+  it('keeps a home base when a lateral jump is opened from a bare detail stack', () => {
+    expect(applyLateralNavigation(['/topic?q=abc'], '/topic?q=abc', UID)).toEqual([
+      '/',
+      '/topic?q=abc',
+    ])
+    expect(applyLateralNavigation(['/history', '/topic?q=abc'], '/history', UID)).toEqual([
+      '/history',
+    ])
   })
 })

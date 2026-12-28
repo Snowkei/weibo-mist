@@ -61,6 +61,19 @@ function sameLocation(
   return JSON.stringify(left) === JSON.stringify(right)
 }
 
+function isSavedListLocation(
+  location: ColumnNavigationLocation | null,
+): location is Extract<ColumnNavigationLocation, { kind: 'favorites' | 'liked' }> {
+  return location?.kind === 'favorites' || location?.kind === 'liked'
+}
+
+function isSameSavedList(
+  left: ColumnNavigationLocation | null,
+  right: ColumnNavigationLocation | null,
+): boolean {
+  return isSavedListLocation(left) && isSavedListLocation(right) && left.uid === right.uid
+}
+
 function present(
   source: ColumnSource,
   base: ColumnNavigationLocation | null,
@@ -94,6 +107,7 @@ function persistedBelongsToSource(
   const home = sourcePage(source)
   if (!home) return persisted.base === null
   const base = persisted.base ?? home
+  if (isSavedListLocation(home)) return isSameSavedList(home, base)
   if (home.kind !== base.kind) return false
   if (source.kind === 'home' || source.kind === 'explore' || source.kind === 'notifications') {
     return true
@@ -110,6 +124,13 @@ export function restoreAuxiliaryColumnReading(input: {
   }
   const base = input.persisted.base ?? sourcePage(input.source)
   const current = input.persisted.current
+  const home = sourcePage(input.source)
+  if (
+    isSavedListLocation(current) &&
+    (isSameSavedList(home, current) || isSameSavedList(base, current))
+  ) {
+    return present(input.source, current, [])
+  }
   const stack = current && !sameLocation(current, base) ? [current] : []
   return present(input.source, base, stack)
 }
@@ -135,10 +156,28 @@ export function replaceAuxiliaryColumnSection(
   return present(state.source, location, [])
 }
 
+export type AuxiliaryColumnNavigationMode = 'push' | 'replace' | 'lateral'
+
+/**
+ * 从全局入口（热搜、搜索弹窗等）横向切换到新的详情。
+ * 清掉中间详情链，只保留本次目标；返回仍回到该列自身的基底页。
+ */
+export function openAuxiliaryColumnLateralReading(
+  state: AuxiliaryColumnReadingState,
+  location: ColumnNavigationLocation,
+): AuxiliaryColumnReadingState {
+  const visible = state.stack.at(-1) ?? state.base
+  if (sameLocation(visible, location)) return state
+  if (state.base && sameLocation(state.base, location)) {
+    return present(state.source, state.base, [])
+  }
+  return present(state.source, state.base, [location])
+}
+
 export function followAuxiliaryColumnTarget(
   state: AuxiliaryColumnReadingState,
   target: string,
-  mode: 'push' | 'replace' = 'push',
+  mode: AuxiliaryColumnNavigationMode = 'push',
 ): AuxiliaryColumnReadingState {
   const url = new URL(target, 'https://weibo.com')
   const page = parseWeiboUrl(url.href)
@@ -147,6 +186,7 @@ export function followAuxiliaryColumnTarget(
     page.kind === 'follow'
       ? { ...page, tab: url.searchParams.get('tab') === 'fans' ? 'fans' : 'following' }
       : page
+  if (mode === 'lateral') return openAuxiliaryColumnLateralReading(state, location)
   if (mode !== 'replace') return openAuxiliaryColumnReading(state, location)
   const visible = state.stack.at(-1) ?? state.base
   if (visible && SECTION_KINDS.has(visible.kind) && SECTION_KINDS.has(location.kind)) {

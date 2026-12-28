@@ -24,6 +24,18 @@ function NavigationHarness() {
       <button type="button" onClick={() => navigation.navigate('/u/42')}>
         我的
       </button>
+      <button
+        type="button"
+        onClick={() => navigation.navigate('/topic?q=first', { lateral: true })}
+      >
+        横向热搜一
+      </button>
+      <button
+        type="button"
+        onClick={() => navigation.navigate('/topic?q=second', { lateral: true })}
+      >
+        横向热搜二
+      </button>
       <button type="button" onClick={navigation.back}>
         返回
       </button>
@@ -110,6 +122,36 @@ describe('useInAppNavigation', () => {
 
     click('通知')
     expect(path()).toBe('/chat/inbox')
+    expect(backable()).toBe(false)
+  })
+
+  it('switching between hot searches returns straight to the primary section', () => {
+    renderAt('/hot/weibo/102803')
+    click('横向热搜一')
+    expect(path()).toBe('/topic?q=first')
+    expect(backable()).toBe(true)
+
+    click('横向热搜二')
+    expect(path()).toBe('/topic?q=second')
+    expect(backable()).toBe(true)
+
+    click('返回')
+    expect(path()).toBe('/hot/weibo/102803')
+    expect(backable()).toBe(false)
+  })
+
+  it('a lateral jump from nested details does not keep the old topic or status in history', () => {
+    renderAt('/history')
+    fireEvent.click(screen.getByRole('link', { name: '话题链接' }))
+    fireEvent.click(screen.getByRole('link', { name: '微博详情' }))
+    expect(path()).toBe('/123/456')
+
+    click('横向热搜二')
+    expect(path()).toBe('/topic?q=second')
+    expect(backable()).toBe(true)
+
+    click('返回')
+    expect(path()).toBe('/history')
     expect(backable()).toBe(false)
   })
 })

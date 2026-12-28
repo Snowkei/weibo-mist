@@ -12,6 +12,7 @@ export { useAppShellContext } from '@/lib/weibo/app/app-shell-context'
 import { resolveColumnWidthPx } from '@/lib/weibo/app/column-width'
 import { ImmersiveHeaderHiddenContext } from '@/lib/weibo/app/immersive-header'
 import { BackToTopButton } from '@/lib/weibo/components/back-to-top-button'
+import { GlobalSearchShortcut } from '@/lib/weibo/components/global-search-shortcut'
 import { NavigationRail } from '@/lib/weibo/components/navigation-rail'
 import { RightRail } from '@/lib/weibo/components/right-rail'
 import {
@@ -361,6 +362,7 @@ export function ShellFrame({
         >
           {children}
         </SortableColumnCanvas>
+        {auxiliaryColumns.length > 0 ? <GlobalSearchShortcut /> : null}
         <BackToTopButton />
       </div>
     </ImmersiveHeaderHiddenContext.Provider>
